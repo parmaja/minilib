@@ -104,10 +104,12 @@ type
 
     procedure SetPublicPath(AValue: string);
     procedure SetOrigins(AValue: TStrings);
+    procedure SetPrivatePath(const Value: string);
+
   protected
     procedure Created; override;
     procedure Started; override;
-    procedure InitItems; override;
+    procedure Init; override;
 
     procedure Log(S: string); override;
     procedure InternalError(ARequest: TmodRequest; var Handled: Boolean); override;
@@ -117,17 +119,17 @@ type
     //protocol://domain:port/namespace/alias/currentpath
     //--------HOST URL------/namespace/alias/currentpath
     //----------HOME URL--------------/currentpath
-    Domain: string; //localhost    
+    Domain: string; //localhost
     Namespace: string; //Used it only to create default page, good for open webbrowser
 
     function GetDefaultURL: string; virtual;
-    
+
     property Origins: TStrings read FOrigins write SetOrigins;
 
     //Public Directory
     property PublicPath: string read FPublicPath write SetPublicPath;
     //Private Directory
-    property PrivatePath: string read FPrivatePath write FPrivatePath;
+    property PrivatePath: string read FPrivatePath write SetPrivatePath;
 
     //If you want have different language section, default is empty
     property LanguageSection: string read FLanguageSection write FLanguageSection;
@@ -141,7 +143,7 @@ type
   protected
     FDefaultDocuments: TStringList;
     procedure SetDefaultDocuments(AValue: TStringList);
-    procedure InitItems; override;
+    procedure Init; override;
     procedure Created; override;
     procedure Started; override;
   public
@@ -164,7 +166,7 @@ type
 
   TmodNotFoundModule = class(TmodWebModule)
   protected
-    procedure InitItems; override;
+    procedure Init; override;
   public
   end;
 
@@ -172,8 +174,10 @@ type
 
   TmodRedirectModule = class(TmodWebModule)
   protected
-    procedure InitItems; override;
+    procedure Init; override;
+    procedure DoMatch(ARequest: TmodRequest; var vMatch: Boolean); override;
   public
+    OnlyRoot: Boolean;
     RedirectTo: string;
   end;
 
@@ -181,7 +185,7 @@ type
 
   TmodForwardHttpsModule = class(TmodWebModule)
   protected
-    procedure InitItems; override;
+    procedure Init; override;
   public
   end;
 
@@ -202,11 +206,13 @@ type
   protected
     function CreateModules: TmodModules; override;
   public
-    constructor Create; override;
+    constructor Create; overload; override;
+    constructor Create(APort: string); reintroduce; overload;
     procedure AddChallengeAcme(const AHomeDir: string);
     procedure AddFileModule(const Alias: string; const AHomeDir: string);
     procedure AddRedirectHttps;
     procedure SetFallbackRedirect(ToLocation: string);
+    procedure SetRootRedirect(ToLocation: string);
     procedure SetNotfound;
     //Request/renew a certificate from Let's Encrypt (ACME v2) using HTTP-01 challenge
     //AChallengeDir must be served by AddChallengeAcme, pass its acme-challenge dir
@@ -223,7 +229,7 @@ type
   TmodWebEventModule = class(TmodWebModule)
   protected
     FProc: TmodWebEventProc; //need discuss
-    procedure InitItems; override;
+    procedure Init; override;
   end;
 
   TmodWebEventServer = class(TmodWebServer)
@@ -519,6 +525,11 @@ end;
 
 { TmodWebModule }
 
+procedure TmodWebModule.SetPrivatePath(const Value: string);
+begin
+  FPrivatePath := Value;
+end;
+
 procedure TmodWebModule.SetPublicPath(AValue: string);
 begin
   if FPublicPath = AValue then
@@ -543,10 +554,14 @@ end;
 
 procedure TmodWebModule.Started;
 begin
+  if FPrivatePath = '' then
+    FPrivatePath := GetCurrentDir;
+  if FPublicPath = '' then
+    FPublicPath := ExtractFilePath(ParamStr(0));
   inherited;
 end;
 
-procedure TmodWebModule.InitItems;
+procedure TmodWebModule.Init;
 begin
   inherited;
   Protocols := [sHTTPProtocol_100, sHTTPProtocol_101];
@@ -601,7 +616,7 @@ begin
   FDefaultDocuments.Assign(AValue);
 end;
 
-procedure TmodWebFileModule.InitItems;
+procedure TmodWebFileModule.Init;
 begin
   inherited;
   RegisterCommand('GET', TwebGetPostCommand, True);
@@ -636,7 +651,7 @@ end;
 
 { TmodForwardHttpsModule }
 
-procedure TmodForwardHttpsModule.InitItems;
+procedure TmodForwardHttpsModule.Init;
 begin
   inherited;
   RegisterCommand('', TmodForwardHttpsCommand, True);
@@ -1072,10 +1087,17 @@ end;
 
 { TmodRedirectModule }
 
-procedure TmodRedirectModule.InitItems;
+procedure TmodRedirectModule.Init;
 begin
   inherited;
   RegisterCommand('', TmodRedirectCommand, True);
+end;
+
+constructor TmodWebServer.Create(APort: string);
+begin
+  Create;
+  if APort <> '' then
+    Port := APort;
 end;
 
 { TmodAcmeChallengeServer }
@@ -1145,8 +1167,10 @@ var
 begin
   aModule := Modules.Find<TmodRedirectModule>;
   if aModule = nil then
+  begin
     aModule := TmodRedirectModule.Create(Self, 'redirect');
-  aModule.RedirectTo := ToLocation;
+    aModule.RedirectTo := ToLocation;
+  end;
 end;
 
 procedure TmodWebServer.SetNotfound;
@@ -1156,6 +1180,20 @@ begin
   aModule := Modules.Find<TmodNotFoundModule>;
   if aModule = nil then
     TmodNotFoundModule.Create(Self, 'notfound');
+end;
+
+procedure TmodWebServer.SetRootRedirect(ToLocation: string);
+var
+  aModule: TmodRedirectModule;
+begin
+  aModule := Modules.Find<TmodRedirectModule>;
+  if aModule = nil then
+  begin
+    aModule := TmodRedirectModule.Create(Self, 'redirect');
+    aModule.Level := -1;
+    aModule.OnlyRoot := True;
+    aModule.RedirectTo := ToLocation;
+  end;
 end;
 
 procedure RenewCertificate(
@@ -1231,7 +1269,7 @@ end;
 
 { TmodWebEventModule }
 
-procedure TmodWebEventModule.InitItems;
+procedure TmodWebEventModule.Init;
 begin
   // inherited;
   RegisterCommand('Event', TmodHttpEventCommand, true);
@@ -1280,10 +1318,18 @@ end;
 
 { TmodNotFoundModule }
 
-procedure TmodNotFoundModule.InitItems;
+procedure TmodNotFoundModule.Init;
 begin
   inherited;
   RegisterCommand('', Tmod404Command, True);
+end;
+
+procedure TmodRedirectModule.DoMatch(ARequest: TmodRequest; var vMatch: Boolean);
+begin
+  if OnlyRoot and ((ARequest.Path = '') or (ARequest.Path = '/')) then
+    vMatch := True
+  else
+    inherited;
 end;
 
 initialization

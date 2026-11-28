@@ -845,8 +845,9 @@ end;
 
 destructor TmnLockThread.Destroy;
 begin
-  FreeAndNil(FLock);
   inherited;
+  //Here after inherited
+  FreeAndNil(FLock);
 end;
 
 procedure TmnLockThread.Enter;

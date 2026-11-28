@@ -28,6 +28,11 @@ uses
 
 procedure Nothing;
 
+{$ifdef FPC}
+{$else}
+function GetTickCount64: UInt64;
+{$endif}
+
 function QuoteStr(Str: string; const QuoteChar: string = '"'): string;
 
 {**
@@ -470,6 +475,14 @@ uses
 procedure Nothing;
 begin
 end;
+
+{$ifdef FPC}
+{$else}
+function GetTickCount64: UInt64;
+begin
+  Result := TThread.GetTickCount64
+end;
+{$endif}
 
 var
   FEnvironmentValues: TStrings = nil;

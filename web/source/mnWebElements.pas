@@ -1275,9 +1275,9 @@ type
   private
     FModule: TmodWebModule;
     FOptions: TmnwAppOptions;
-    FPublicPath: string;
     FAppPath: string;
-    FPrivatePath: string;
+//    FPublicPath: string;
+//    FPrivatePath: string;
     FAssets: TAssetsSchema;
     FDefaultSchema: TmnwRegisterdSchema;
     FShutdown: Boolean;
@@ -1290,6 +1290,11 @@ type
     FVersion: string;
     FShowVersion: Boolean;
     procedure SetLanguage(const Value: string);
+    function GetPrivatePath: string;
+    function GetPublicPath: string;
+    function GetIsSecure: Boolean;
+    function GetDomain: string;
+    function GetPort: string;
   protected
     procedure SchemaCreated(Schema: TmnwSchema); virtual;
     procedure Created; override;
@@ -1300,10 +1305,6 @@ type
   public
     Started: Boolean;
 
-    IsSecure: Boolean;
-    Domain: string; //localhost
-    Port: string;
-    
     //ModuleName: string; //Module Name
 
     CompactMode: Boolean;
@@ -1344,9 +1345,9 @@ type
     property Assets: TAssetsSchema read FAssets;
     property DefaultSchema: TmnwRegisterdSchema read FDefaultSchema;
     //Public Web Files
-    property PublicPath: string read FPublicPath write FPublicPath;
+    property PublicPath: string read GetPublicPath;// write FPublicPath;
     //Private Files
-    property PrivatePath: string read FPrivatePath write FPrivatePath;
+    property PrivatePath: string read GetPrivatePath;// write FPrivatePath;
     //Exe path //TODO do really need it?
     property AppPath: string read FAppPath write FAppPath;
     property Shutdown: Boolean read FShutdown;
@@ -1357,6 +1358,10 @@ type
     property Version: string read FVersion write FVersion;
     property ShowVersion: Boolean read FShowVersion write FShowVersion;
     property Module: TmodWebModule read FModule;
+
+    property IsSecure: Boolean read GetIsSecure;
+    property Domain: string read GetDomain;
+    property Port: string read GetPort;
   end;
 
 {-------------------------------------------------------}
@@ -2388,13 +2393,14 @@ type
     FWeb: TmnwWeb;
   protected
     function CreateRenderer: TmnwRenderer; virtual;
-    procedure InitItems; override;
+    procedure Init; override;
     procedure DoMatched(ARequest: TmodRequest); override;
     procedure Start; override;
     procedure Stop; override;
   public
     constructor Create(AServer: TmodModuleServer; const AName: string; const AAliasName: String); override;
     destructor Destroy; override;
+    procedure LoadConfig; virtual;
     property Web: TmnwWeb read FWeb;
     function GetDefaultURL: string; override;
   end;
@@ -3549,6 +3555,31 @@ begin
   end;
 end;
 
+function TmnwWeb.GetDomain: string;
+begin
+  Result := Module.Domain;
+end;
+
+function TmnwWeb.GetIsSecure: Boolean;
+begin
+  Result := Module.Server.IsSecure;
+end;
+
+function TmnwWeb.GetPort: string;
+begin
+  Result := Module.Server.Port;
+end;
+
+function TmnwWeb.GetPrivatePath: string;
+begin
+  Result := Module.PrivatePath;
+end;
+
+function TmnwWeb.GetPublicPath: string;
+begin
+  Result := Module.PublicPath;
+end;
+
 function TmnwWeb.CreateSchema(const aSchemaName: string): TmnwSchema;
 var
   SchemaItem: TmnwRegisterdSchema;
@@ -3626,7 +3657,10 @@ begin
 
         if (aSchema = nil) and (aSchemaName = '') then
         begin
-          Ctx.Response.RespondRedirectTo(AddStartURL(FallbackTo));
+          if FallbackTo <> '' then          
+            Ctx.Response.RespondRedirectTo(AddStartURL(FallbackTo))
+          else
+            Ctx.Response.RespondRedirectTo(Ctx.Web.Module.GetDefaultURL);
           exit;
         end;
           
@@ -4219,6 +4253,7 @@ begin
   FDefaultDocuments.Add('index.htm');
   FDefaultDocuments.Add('default.html');
   FDefaultDocuments.Add('default.htm');
+  FDefaultDocuments.Add('index.md');
   FName := AName;
   if ARoute = '' then
     FRoute := FName
@@ -4334,8 +4369,11 @@ begin
 
   if ((Ctx.CurrentPath = '') and not IsDocument) or (not EndsDelimiter(aRequestDocument) and IsDirectory) then
   begin
-    Ctx.Response.RespondRedirectTo(IncludeURLDelimiter(Ctx.Request.Path)); //TODO short it
-    Exit;
+    if not EndsDelimiter(Ctx.Request.Path) then
+    begin
+      Ctx.Response.RespondRedirectTo(IncludeURLDelimiter(Ctx.Request.Path)); //TODO short it
+      Exit;
+    end;
   end;
 
   if EndsDelimiter(aDocument) then
@@ -6060,19 +6098,6 @@ end;
 procedure TmnwWebModule.Start;
 begin
   inherited;
-  if Web.PublicPath = '' then
-    Web.PublicPath := PublicPath;
-  if Web.PrivatePath = '' then
-    Web.PrivatePath := PrivatePath;
-  //Web.Assets.PublicPath := Web.PublicPath;
-  Web.IsSecure := Server.IsSecure;
-
-//Maybe leave it to extract it from request
-{  if Web.Domain = '' then
-    Web.Domain := Domain;
-  if Web.Port = '' then
-    Web.Port := Server.UsedPort;}
-
   Web.Start;
   Renderers.FStarted := True;
 end;
@@ -6083,10 +6108,14 @@ begin
   inherited;
 end;
 
-procedure TmnwWebModule.InitItems;
+procedure TmnwWebModule.Init;
 begin
   inherited;
   RegisterCommand('', TmnwWebCommand, true);
+end;
+
+procedure TmnwWebModule.LoadConfig;
+begin
 end;
 
 function TmnwWebModule.CreateRenderer: TmnwRenderer;

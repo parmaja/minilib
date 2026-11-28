@@ -661,6 +661,7 @@ type
     FProtocols: TArray<String>;
     FUse: TmodCommunicateUsing;
     FEnabled: Boolean;
+    FIsDefault: Boolean;
     procedure SetAliasName(AValue: String);
     procedure SetProtocols(AValue: TArray<String>);
     procedure SetEnabled(const Value: Boolean);
@@ -723,6 +724,7 @@ type
     property UseWebSocket: Boolean read FUse.WebSocket write FUse.WebSocket;
 
     property Server: TmodModuleServer read FServer;
+    property IsDefault: Boolean read FIsDefault write FIsDefault;
   end;
 
   TmodModuleClass = class of TmodModule;
@@ -755,6 +757,7 @@ type
     function Find<T: Class>(const AName: string): T; overload;
     function Find(const AName: string): TmodModule; overload;
     function Find(const ModuleClass: TmodModuleClass): TmodModule; overload;
+    function FindDefault<T: Class>: T; overload;
     property Default: TmodModule read FDefault write FDefault;
 
     function Add(const Name, AliasName: String; AModule: TmodModule): Integer; overload;
@@ -1910,7 +1913,6 @@ constructor TmodModuleServer.Create;
 begin
   inherited;
   FEnabled := True;
-  Port := '80';
 end;
 
 function TmodModuleServer.CreateModules: TmodModules;
@@ -2499,7 +2501,7 @@ begin
       FServer.Modules.Default := Self;
   end;
   Init;
-  InitItems; //TODO rename to Init
+  InitItems; //TODO remove it later
 end;
 
 destructor TmodModule.Destroy;
@@ -2678,6 +2680,11 @@ begin
   end;
 end;
 
+function TmodModules.Compare(Left: TmodModule; Right: TmodModule): Integer;
+begin
+  Result := Left.Level - Right.Level;
+end;
+
 procedure TmodModules.Start;
 var
   aModule: TmodModule;
@@ -2736,11 +2743,6 @@ begin
   end;
 end;
 
-function TmodModules.Compare(Left: TmodModule; Right: TmodModule): Integer;
-begin
-  Result := Left.Level - Right.Level;
-end;
-
 constructor TmodModules.Create(AServer: TmodModuleServer);
 begin
   inherited Create;
@@ -2784,12 +2786,13 @@ begin
   begin
     if item.Enabled then
     begin
-      if (item.AliasName <> '') and item.Match(ARequest) then
+      //if (item.AliasName <> '') and item.Match(ARequest) then
+      if item.Match(ARequest) then //item.AliasName <> '' must be in Match
       begin
         aModule := item;
         break;
       end
-      else if (item.AliasName = '') then //* find fallback module without aliasname
+      else if (item.AliasName = '') and (aFallback = nil) then //* find fallback module without aliasname
         aFallback := item;
     end;
   end;
@@ -2840,6 +2843,19 @@ begin
   end;
 end;
 
+
+function TmodModules.FindDefault<T>: T;
+var
+  itm: TmodModule;
+begin
+  for itm in Self do
+  begin
+    if itm is T then
+      if itm.IsDefault then
+        exit(itm as T);
+  end;
+  Result := nil;
+end;
 
 function TmodModules.Find(const ModuleClass: TmodModuleClass): TmodModule;
 var
@@ -4053,7 +4069,10 @@ begin
     begin
       aModule := item.ModuleClass.Create(AServer, item.Name, item.Alias);
       if item.IsDefault then
+      begin
+        aModule.IsDefault := True;
         AServer.Modules.FDefault := aModule;
+      end;
     end;
   end;
 end;

@@ -225,12 +225,14 @@ type
     //Idle is in Listener thread not in main thread
     procedure Idle(vListener: TmnListener);
     procedure Prepare;
+    procedure FreeListener;
   public
     CertPassword: string;
     CertificateFile: string;
     PrivateKeyFile: string;
 
     constructor Create; virtual;
+
     procedure BeforeDestruction; override;
     destructor Destroy; override;
     //Server.Log This called from outside of any threads, i mean you should be in the main thread to call it, if not use Listener.Log
@@ -958,6 +960,7 @@ end;
 constructor TmnServer.Create;
 begin
   inherited Create;
+  //FPort := '80';
   FBind := '0.0.0.0';
   //FAddress := '';
   //CertificateFile := 'certificate.pem';
@@ -1048,7 +1051,7 @@ begin
         WaitStartedEvent;
       FActive := True;
     except
-      FreeAndNil(FListener); //case error because delphi call terminateset on free
+      FreeListener;
       raise;
     end;
     if Active then
@@ -1076,18 +1079,11 @@ begin
   begin
     if not IsStopping then
     begin
+      aPort := FListener.Port; //for Log below
       IsStopping := True;
       DoBeforeClose;
       DoStopping;
-      FListener.Terminate;
-      FListener.WaitFor;
-      aPort := FListener.Port; //for Log below
-
-      //to process all queues
-      //in case of service ThreadID<>MainThreadID :)
-      TThread.Synchronize(nil, DoCheckSynchronize);
-
-      FreeAndNil(FListener);
+      FreeListener;
       FActive := False;
       DoAfterClose;
       IsStopping := False;
@@ -1096,6 +1092,19 @@ begin
   end;
   DoStop;
   //TThread.Synchronize(nil, DoCheckSynchronize);
+end;
+
+procedure TmnServer.FreeListener;
+begin
+  if not FListener.Suspended then
+  begin
+    FListener.Terminate;
+    FListener.WaitFor;
+    //to process all queues
+    //in case of service ThreadID<>MainThreadID :)
+    TThread.Synchronize(nil, DoCheckSynchronize);
+  end;
+  FreeAndNil(FListener);
 end;
 
 procedure TmnServer.Wait;

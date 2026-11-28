@@ -813,11 +813,11 @@ end;
 function TConfSection.ReadPath(AName: string; RelativeTo: string; Def: String;
   AOptions: TConfOptions): String;
 begin
-  Result := Self.ReadString(AName, Def, AOptions + [coInherite, coEmptyIsValue]);
+  Result := IncludePathDelimiter(Self.ReadString(AName, Def, AOptions + [coInherite, coEmptyIsValue]));
   if (Result = '.') then
-    Result := RelativeTo
+    Result := IncludePathDelimiter(RelativeTo)
   else if (LeftStr(Result, 2) = '.\') or (LeftStr(Result, 2) = './') then
-    Result := RelativeTo + Copy(Result, 3, MaxInt);
+    Result := IncludePathDelimiter(RelativeTo + Copy(Result, 3, MaxInt));
 end;
 
 function TConfSection.ReadInt64(AName: string; Def: Int64; AOptions: TConfOptions): Int64;
