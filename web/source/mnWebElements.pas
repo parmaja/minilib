@@ -667,6 +667,8 @@ type
     Name: string; //optional, You can use ID instead
   end;
 
+  TmnwMaxSize = (wNone, w25, w50, w100);
+
   //Keep it as DoRespond form
   TRespondProc = reference to procedure (const Ctx: TmnwContext);
   TExecuteProc = reference to procedure (const Ctx: TmnwContext; var Result: Boolean);
@@ -2185,6 +2187,7 @@ type
       public
         AltText: string;
         //Width, Height: double;
+        MaxSize: TmnwMaxSize;
       end;
 
       [TID_Extension]
@@ -2205,7 +2208,7 @@ type
       protected
         function GetRoute: String; override;
         procedure DoRespond(const Ctx: TmnwContext); override;
-      public        
+      public
         function CanRender: Boolean; override;
         function GetContentType(Route: string): string; override;
         property FileName: string read FFileName write SetFileName;
@@ -2230,6 +2233,23 @@ type
         procedure LoadFromFile(const AFileName: string);
         procedure LoadFromStream(AStream: TStream);
         property Data: TMemoryStream read FData;
+      end;
+
+      { TAuthBrand }
+
+      {* Borderless, card-sized panel holding the login logo and the brand title.
+         Children (including the auth card) are stacked under the title. }
+      [TID_Extension]
+      TAuthBrand = class(TCustomPanel)
+      private
+        FLogo: TImageFile;
+        FTitle: THeading;
+      protected
+        procedure Created; override;
+        procedure DoCompose(const Ctx: TmnwContext); override;
+      public
+        property Logo: TImageFile read FLogo;
+        property Title: THeading read FTitle;
       end;
 
       { Break }
@@ -2260,8 +2280,7 @@ type
 
   THTMLSchema = class(THTML)
   protected
-    procedure BuildLoginRequired(const Ctx: TmnwContext; Path: string); virtual;
-    procedure BuildSideBar(const Ctx: TmnwContext); virtual;
+    procedure ComposeSideBar(const Ctx: TmnwContext); virtual;
   end;
 
   { TmnwElementRendererRegister }
@@ -2339,6 +2358,14 @@ type
     function GetPublicPath: string; override;
   end;
 
+  TLoginRequiredCard = class(THTML.TCard)
+  protected
+    procedure DoCompose(const Ctx: TmnwContext); override;
+  public
+    Path: string;
+    constructor Create(AParent: TmnwElement; APath: string);
+  end;
+
   //Return error as json if fail with message of error, so we need JS to post
   TmnwAuthForm = class(THTML.THTMLItem)
   private
@@ -2354,6 +2381,7 @@ type
   TmnwAuthSchema = class(THTML)
   private
     FAuth: TmnwAuthForm;
+    FAuthBrand: THTML.TAuthBrand;
     FLoginCard: THTML.TCard;
   public
   protected
@@ -6660,12 +6688,16 @@ begin
   inherited;
   with Document.Body.Main do
   begin
-    FLoginCard := TCard.Create(this);
-    with FLoginCard do
+    FAuthBrand := TAuthBrand.Create(This);
+    with FAuthBrand do
     begin
-      FAuth := TmnwAuthForm.Create(This);
-      Auth.Form.CancelTo := toDefault;
-  end;
+      FLoginCard := TCard.Create(This);
+      with FLoginCard do
+      begin
+        FAuth := TmnwAuthForm.Create(This);
+        Auth.Form.CancelTo := toDefault;
+      end;
+    end;
   end;
 end;
 
@@ -6695,9 +6727,17 @@ begin
       
       with Main do
       begin
-        with FLoginCard do
+        //-->Here
+        with FAuthBrand do
         begin
           Solitary := True;
+          Size := szSmall;
+          Mode := emdColumn;
+          AlignItems := alCenter;
+        end;
+
+        with FLoginCard do
+        begin
           Size := szSmall;
           Mode := emdColumn;
           Caption := Ctx._T('login', 'Login');
@@ -6745,6 +6785,31 @@ procedure THTML.TImageFile.SetFileName(const Value: string);
 begin
   FFileName := Value;
   //Route := ExtractFileName(FFileName);
+end;
+
+{ THTML.TAuthBrand }
+
+procedure THTML.TAuthBrand.Created;
+begin
+  inherited;
+  Mode := emdColumn;
+  AlignItems := alCenter;
+
+  FLogo := TImageFile.Create(Self);
+  FLogo.Route := 'logo';
+  FLogo.FileName := Schema.Web.Assets.LogoFile;
+  FLogo.MaxSize := w25;
+
+  FTitle := THeading.Create(Self, 3);
+  FTitle.Name := 'brand-title';
+  Shadow := shadowUndefined;
+end;
+
+procedure THTML.TAuthBrand.DoCompose(const Ctx: TmnwContext);
+begin
+  inherited;
+  if FTitle.Text = '' then
+    FTitle.Text := Ctx._T('nav.brand', 'Creative Solutions');
 end;
 
 { TmnwAuthForm }
@@ -7795,23 +7860,29 @@ end;
 
 { THTMLSchema }
 
-procedure THTMLSchema.BuildLoginRequired(const Ctx: TmnwContext; Path: string);
+procedure THTMLSchema.ComposeSideBar(const Ctx: TmnwContext);
 begin
-  with TCard.Create(Document.Body.Main) do
-  begin
-    Solitary := True;
-    Style := styleWarning;
-    Mode := emdColumn;
-    AlignItems := alCenter;
-    Size := szSmall;
-    Caption := _T('login_required', Ctx.Language, 'Login Required');
-    TParagraph.Create(This, _T('please_login', Ctx.Language, 'Please login'));
-    TLink.Create(This, Path + '?redirect=' + URLEncodeComponent(Ctx.Request.URI), _T('login', Ctx.Language, 'Login'));
-  end;
 end;
 
-procedure THTMLSchema.BuildSideBar(const Ctx: TmnwContext);
+{ TLoginRequiredCard }
+
+constructor TLoginRequiredCard.Create(AParent: TmnwElement; APath: string);
 begin
+  inherited Create(AParent);
+  Path := APath;
+end;
+
+procedure TLoginRequiredCard.DoCompose(const Ctx: TmnwContext);
+begin
+  inherited;
+  Solitary := True;
+  Style := styleWarning;
+  Mode := emdColumn;
+  AlignItems := alCenter;
+  Size := szSmall;
+  Caption := Ctx._T('login_required', 'Login Required');
+  THTML.TParagraph.Create(This, Ctx._T('please_login', 'Please login'));
+  THTML.TLink.Create(This, Path + '?redirect=' + URLEncodeComponent(Ctx.Request.URI), Ctx._T('login', 'Login'));
 end;
 
 initialization

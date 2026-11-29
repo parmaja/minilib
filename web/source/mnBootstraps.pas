@@ -13,7 +13,7 @@
   https://dev.to/codeply/bootstrap-5-sidebar-examples-38pb
 
   https://bootswatch.com/darkly/
-  
+
   Gap
   https://stackoverflow.com/questions/6507014/how-to-space-the-children-of-a-div-with-css
 
@@ -46,6 +46,10 @@ const
   ControlPadding = 1;
 
 type
+  TmnwMaxSizeHelper = record helper for TmnwMaxSize
+    function ToString: string;
+  end;
+
   { TBSRenderer }
 
   TBSRenderer = class(TmnwHTMLRenderer)
@@ -88,6 +92,11 @@ type
       public      
       end;
 
+      TCustomImage = class(THTMLComponent)
+      protected
+        procedure DoCollectAttributes(Scope: TmnwScope; Ctx: TmnwContext); override;
+      end;
+
       { TImage }
 
       TImage = class(THTMLComponent)
@@ -98,7 +107,7 @@ type
 
       { TImageFile }
 
-      TImageFile = class(THTMLComponent)
+      TImageFile = class(TCustomImage)
       protected
         procedure DoCollectAttributes(Scope: TmnwScope; Ctx: TmnwContext); override;
         procedure DoInnerRender(Scope: TmnwScope; const Ctx: TmnwContext); override;
@@ -292,6 +301,13 @@ type
       TCard = class(TCustomPanel)
       protected
         procedure DoCollectAttributes(Scope: TmnwScope; Ctx: TmnwContext); override;
+        procedure DoInnerRender(Scope: TmnwScope; const Ctx: TmnwContext); override;
+      end;
+
+      { TAuthBrand }
+
+      TAuthBrand = class(TCustomPanel)
+      protected
         procedure DoInnerRender(Scope: TmnwScope; const Ctx: TmnwContext); override;
       end;
 
@@ -880,6 +896,7 @@ begin
     RegisterRenderer(THTML.TCardHeader, TCardHeader);
     RegisterRenderer(THTML.TCard, TCard);
     RegisterRenderer(THTML.TCardFooter, TCardFooter);
+    RegisterRenderer(THTML.TAuthBrand, TAuthBrand);
     RegisterRenderer(THTML.TDropdown, TDropdown);
     RegisterRenderer(THTML.TPopupMenu, TPopupMenu);
     RegisterRenderer(THTML.TGroup, TGroup);
@@ -1074,6 +1091,25 @@ begin
   Ctx.Writer.CloseTag('div'); //Body
   if e.Footer <> nil then
     e.Footer.Render(Ctx);
+  Ctx.Writer.CloseTag('div');
+end;
+
+{ TBSRenderer.TAuthBrand }
+
+procedure TBSRenderer.TAuthBrand.DoInnerRender(Scope: TmnwScope; const Ctx: TmnwContext);
+begin
+  { Same footprint as a card, but transparent and without borders. The `card`
+    class also makes the element positioned, which Solitary's
+    top-50/start-50/translate-middle classes need to center it on the page. }
+  Scope.Classes.Add('card');
+  Scope.Classes.Add('p-0');
+  Scope.Classes.Add('border-0');
+  Scope.Classes.Add('bg-transparent');
+
+  Ctx.Writer.OpenTag('div', Scope.ToString([ssOuter]));
+  Ctx.Writer.OpenTag('div', 'class="p-2 text-center' + SpaceIf(Scope.Classes.ToString([ssInner])) + '"');
+  inherited;
+  Ctx.Writer.CloseTag('div');
   Ctx.Writer.CloseTag('div');
 end;
 
@@ -1941,7 +1977,6 @@ var
 begin
   e := Scope.Element as THTML.TImageFile;
   Scope.Attributes.Add('src', Ctx.GetPath(Scope.Element), ssInner);
-  Scope.Attributes.Add('alt', When(e.AltText, e.Name), ssInner);
   inherited;
 end;
 
@@ -2594,6 +2629,30 @@ begin
   inherited;
 
 end;}
+
+{ TBSRenderer.TCustomImage }
+
+procedure TBSRenderer.TCustomImage.DoCollectAttributes(Scope: TmnwScope; Ctx: TmnwContext);
+var
+  e: THTML.TCustomImage;
+begin
+  e := Scope.Element as THTML.TCustomImage;
+  if e.MaxSize <> wNone then
+    Scope.Classes.Add(e.MaxSize.ToString);
+  inherited;
+end;
+
+{ TmnwMaxSizeHelper }
+
+function TmnwMaxSizeHelper.ToString: string;
+begin
+  case Self of
+    wNone: Result := '';
+    w25: Result := 'w-25';
+    w50: Result := 'w-50';
+    w100: Result := 'w-100';
+  end;
+end;
 
 initialization
   Libraries.RegisterLibrary(TBootstrap_Library);
