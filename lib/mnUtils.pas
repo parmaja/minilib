@@ -337,6 +337,10 @@ function DateTimeToRFC822(vDateTime: TDateTime): string;
 
 function IsAllLowerCase(S: string): Boolean;
 
+{ Case-fold S to lowercase. ASCII uses the fast path; non-ASCII text is
+  folded with Unicode case mapping. }
+function lower(const S: string): string;
+
 //Zero Based
 type
   TEncodingHelper = class helper for TEncoding
@@ -3342,6 +3346,26 @@ begin
       break;
     end;
   end;
+end;
+
+function lower(const S: string): string;
+{$ifdef FPC}
+var
+  i: Integer;
+{$endif}
+begin
+  {$ifdef FPC}
+  { FPC's string is UTF-8 here, so fold through Unicode for non-ASCII text. }
+  for i := 1 to Length(S) do
+    if Ord(S[i]) > 127 then
+    begin
+      Result := string(UTF8Encode(UnicodeLowerCase(UTF8Decode(S))));
+      Exit;
+    end;
+  Result := LowerCase(S);
+  {$else}
+  Result := UnicodeLowerCase(S);
+  {$endif}
 end;
 
 function GetSizeOfFile(const FileName: string): Int64;
