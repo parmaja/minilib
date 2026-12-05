@@ -93,7 +93,7 @@ type
     FPassword: UTF8String;
     FDomainName: string;
     FXMailer: string;
-    FUseSSL: Boolean;
+    FSecured: Boolean;
 
     FExtended: Boolean;
     FMaxSize: Integer;
@@ -137,7 +137,7 @@ type
     property Stream: TmnConnectionStream read FStream;
     property Capabilities: TStringList read FCapabilities;
     property XMailer: string read FXMailer write FXMailer;
-    property UseSSL: Boolean read FUseSSL write FUseSSL;
+    property Secured: Boolean read FSecured write FSecured;
   end;
 
   { TmnCustomSMTPStream }
@@ -159,8 +159,8 @@ type
 // WithEnclose: < >
 function ParseEmail(EMailAddress: string; out Name, EMail: string; WithEnclose: Boolean = False): Boolean;
 
-function SMTPMail(vHost, vUsername, vPassword: string; vFrom, vTo, vSubject: string; vBody: string; UseSSL: Boolean = False): Boolean; overload;
-function SMTPMail(vHost, vUsername, vPassword: string; vFrom, vTo, vSubject: string; vBody: TStringList; UseSSL: Boolean = False): Boolean; overload;
+function SMTPMail(vHost, vUsername, vPassword: string; vFrom, vTo, vSubject: string; vBody: string; Secured: Boolean = False): Boolean; overload;
+function SMTPMail(vHost, vUsername, vPassword: string; vFrom, vTo, vSubject: string; vBody: TStringList; Secured: Boolean = False): Boolean; overload;
 
 implementation
 
@@ -230,7 +230,7 @@ begin
     EMail := UncloseStr(EMail, '<', '>');
 end;
 
-function SMTPMail(vHost, vUsername, vPassword: string; vFrom, vTo, vSubject: string; vBody: TStringList; UseSSL: Boolean = False): Boolean;
+function SMTPMail(vHost, vUsername, vPassword: string; vFrom, vTo, vSubject: string; vBody: TStringList; Secured: Boolean = False): Boolean;
 var
   SMTPClient: TmnSMTPClient;
   aHost, aPort, aUserName, aUserMail: string;
@@ -245,21 +245,22 @@ begin
     ParseEmail(vUsername, aUserName, aUserMail);
     SMTPClient.UserName := aUserMail;
     SMTPClient.Password := vPassword;
-    SMTPClient.UseSSL := UseSSL;
+    SMTPClient.Secured := Secured;
     Result := SMTPClient.SendMail(vFrom, vTo, vSubject, vBody);
   finally
     SMTPClient.Free;
   end;
 end;
 
-function SMTPMail(vHost, vUsername, vPassword: string; vFrom, vTo, vSubject: string; vBody: string; UseSSL: Boolean = False): Boolean;
+function SMTPMail(vHost, vUsername, vPassword: string; vFrom, vTo, vSubject: string; vBody: string; Secured: Boolean = False): Boolean;
 var
   Body: TStringList;
 begin
   Body := TStringList.Create;
   try
     Body.Text := vBody;
-    Result := SMTPMail(vHost, vUsername, vPassword, vFrom, vTo, vSubject, Body);
+    //Secured must reach the TStringList overload, otherwise it is silently dropped
+    Result := SMTPMail(vHost, vUsername, vPassword, vFrom, vTo, vSubject, Body, Secured);
   finally
     Body.Free;
   end;
@@ -485,7 +486,7 @@ begin
 
     FMaxSize := 0;
 
-    if UseSSL and not FSSLEnabled then
+    if Secured and not FSSLEnabled then
     begin
       EnableSSL;
       FSSLEnabled := True;
@@ -661,7 +662,7 @@ begin
   if aStream.Port = '' then
     aStream.Port := '25';
 
-  if UseSSL then
+  if Secured then
   begin
     aStream.Options := aStream.Options + [soSSL, soWaitBeforeRead];
     FSSLEnabled := True;

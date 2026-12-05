@@ -339,7 +339,6 @@ function IsAllLowerCase(S: string): Boolean;
 
 { Case-fold S to lowercase. ASCII uses the fast path; non-ASCII text is
   folded with Unicode case mapping. }
-function lower(const S: string): string;
 
 //Zero Based
 type
@@ -3348,26 +3347,6 @@ begin
   end;
 end;
 
-function lower(const S: string): string;
-{$ifdef FPC}
-var
-  i: Integer;
-{$endif}
-begin
-  {$ifdef FPC}
-  { FPC's string is UTF-8 here, so fold through Unicode for non-ASCII text. }
-  for i := 1 to Length(S) do
-    if Ord(S[i]) > 127 then
-    begin
-      Result := string(UTF8Encode(UnicodeLowerCase(UTF8Decode(S))));
-      Exit;
-    end;
-  Result := LowerCase(S);
-  {$else}
-  Result := UnicodeLowerCase(S);
-  {$endif}
-end;
-
 function GetSizeOfFile(const FileName: string): Int64;
 var
   R: TSearchRec;
@@ -3727,7 +3706,7 @@ end;
 procedure OpenURL(URL: string);
 begin
   {$ifdef windows}
-  ShellExecute(0, 'Open', PWideChar(URL), nil, nil, 0);
+  ShellExecute(0, 'Open', PWideChar(WideString(URL)), nil, nil, 0);
   {$endif}
 end;
 

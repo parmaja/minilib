@@ -11,14 +11,13 @@ object Form1: TForm1
   ClientWidth = 484
   Font.Height = -11
   Font.Name = 'MS Sans Serif'
-  LCLVersion = '0.9.31'
+  LCLVersion = '4.99.0.0'
   object Image1: TImage
     Left = 114
     Height = 100
     Top = 18
     Width = 54
     Constraints.MaxHeight = 100
-    OnClick = Image1Click
     Picture.Data = {
       07544269746D61700E060000424D0E0600000000000036000000280000001600
       0000160000000100180000000000D8050000C40E0000C40E0000000000000000
@@ -71,6 +70,7 @@ object Form1: TForm1
       FF00FFFF00FFFF00FFFF00FFFF00FFFF00FFFF00FFFF00FF0000
     }
     PopupMenu = PopupMenu2
+    OnClick = Image1Click
   end
   object Button1: TButton
     Left = 5
@@ -79,8 +79,8 @@ object Form1: TForm1
     Width = 75
     BorderSpacing.InnerBorder = 4
     Caption = 'Write XML'
-    OnClick = Button1Click
     TabOrder = 0
+    OnClick = Button1Click
   end
   object Button2: TButton
     Left = 5
@@ -98,8 +98,8 @@ object Form1: TForm1
     Width = 75
     BorderSpacing.InnerBorder = 4
     Caption = 'Read XML'
-    OnClick = Button3Click
     TabOrder = 1
+    OnClick = Button3Click
   end
   object Button4: TButton
     Left = 3
@@ -109,8 +109,8 @@ object Form1: TForm1
     BorderSpacing.InnerBorder = 4
     Cancel = True
     Caption = 'Close'
-    OnClick = Button4Click
     TabOrder = 3
+    OnClick = Button4Click
   end
   object DBGrid1: TDBGrid
     Left = 94
@@ -121,11 +121,9 @@ object Form1: TForm1
     Columns = <    
       item
         Title.Caption = 'Title'
-        Title.PrefixOption = poNone
       end    
       item
         Title.Caption = 'Title'
-        Title.PrefixOption = poNone
       end>
     Constraints.MaxWidth = 100
     DefaultDrawing = False
@@ -163,8 +161,8 @@ object Form1: TForm1
     Width = 75
     BorderSpacing.InnerBorder = 4
     Caption = 'Save Setting'
-    OnClick = Button5Click
     TabOrder = 7
+    OnClick = Button5Click
   end
   object Button6: TButton
     Left = 219
@@ -173,12 +171,12 @@ object Form1: TForm1
     Width = 75
     BorderSpacing.InnerBorder = 4
     Caption = 'Load Setting'
-    OnClick = Button6Click
     TabOrder = 8
+    OnClick = Button6Click
   end
   object PopupMenu1: TPopupMenu
-    left = 375
-    top = 34
+    Left = 375
+    Top = 34
     object Edit1: TMenuItem
       Caption = '&Edit'
       object Undo1: TMenuItem
@@ -260,7 +258,7 @@ object Form1: TForm1
     end
   end
   object PopupMenu2: TPopupMenu
-    left = 375
-    top = 93
+    Left = 375
+    Top = 93
   end
 end

@@ -17,7 +17,7 @@ interface
 
 uses
   LCLIntf, Messages, SysUtils, Classes, Graphics, Controls, Forms,
-  mnXMLStreams, mnXML, mnXMLWriter, mnXMLReader, mnXMLScanner, mnXMLUtils, Dialogs, StdCtrls,
+  mnStreams, mnXMLWriter, mnXMLReader, mnXMLScanner, mnXMLUtils, Dialogs, StdCtrls,
   mnXMLRttiWriter, mnXMLRttiReader, mnXMLRttiProfile, ExtCtrls, Grids, DBGrids, Menus, LResources;
 
 type
