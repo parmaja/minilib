@@ -480,7 +480,7 @@ end;}
 function TStreamHelper.WriteUTF8String(const vData: UTF8String): TFileSize;
 begin
   if vData<>'' then
-    Result := Write(PUTF8Char(vData)^, ByteLength(vData))
+    Result := Write(PUTF8Char(vData)^, Length(vData))
   else
     Result := 0;
 end;
