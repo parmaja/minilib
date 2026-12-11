@@ -2291,11 +2291,12 @@ begin
   end;
 
   if not Response.IsHeaderSent and Request.KeepAlive then //not WebSocket
-  begin
+    //* Do not promise keep-alive here: the body is written after this point, so the
+    //* length is still unknown. TwebResponse.DoPrepareHeader emits Connection/Keep-Alive
+    //* when the header is actually written, and only when the length is known; otherwise
+    //* it sends Connection: close. Promising keep-alive and then closing the socket is
+    //* what makes the client fail with "connection was reset" on its next request.
     Response.KeepAlive := True;
-    Response.AddHeader('Connection', 'Keep-Alive');
-    Response.AddHeader('Keep-Alive', 'timeout=' + IntToStr(Request.Use.KeepAliveTimeOut div 1000) + ', max=100');
-  end;
 
   if Request.RequestType = rtWebSocket then
   begin
@@ -3552,6 +3553,8 @@ begin
 end;
 
 procedure TwebResponse.DoPrepareHeader;
+var
+  aKeepAlive: Boolean;
 begin
   inherited;
   PutHeader('server', sMiniLibServer);
@@ -3560,6 +3563,28 @@ begin
 
   if (ContentLength > 0) {and (smRespondCompressing in Mode)} then //if we use proxies we cant send content length
     PutHeader('Content-Length', IntToStr(ContentLength));
+
+  //* Keep-alive is only legal when the client can tell where the body ends, so it
+  //* needs a Content-Length. Pages are written straight to the stream and have no
+  //* length, so promise keep-alive only when the length was actually sent, and
+  //* otherwise tell the client to close. TwebCommand.Unprepare drops keep-alive for
+  //* the same reason; if the header says Keep-Alive and the socket is closed anyway
+  //* the client reuses a dead connection and reports "connection was reset".
+  //* Skip when a Connection header is already set (WebSocket sends Upgrade).
+  if not Header.Exists['Connection'] then
+  begin
+    aKeepAlive := KeepAlive and (ContentLength > 0);
+    if aKeepAlive then
+    begin
+      PutHeader('Connection', 'Keep-Alive');
+      PutHeader('Keep-Alive', 'timeout=' + IntToStr(Request.Use.KeepAliveTimeOut div 1000) + ', max=100');
+    end
+    else
+    begin
+      KeepAlive := False; //Unprepare uses this to decide mrStayConnected
+      PutHeader('Connection', 'close');
+    end;
+  end;
 
   if (ContentType <> '') then
   begin
