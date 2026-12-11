@@ -326,7 +326,7 @@ const
 implementation
 
 uses
-  mnSockets;
+  mnSockets; //TODO remove it
 
 const
   sALPNProts: UTF8String = 'http/1.1, h2';

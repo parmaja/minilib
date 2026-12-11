@@ -28,6 +28,7 @@ type
 //    Immutable, //Cache it forever
     Compressed, //already compressed
     Image,
+    Rendered,
     Executable
   );
 
@@ -143,27 +144,30 @@ begin
   Add('bmp', 'image/bmp', 'Windows OS/2 Bitmap Graphics', [Image]);
   Add('bz', 'application/x-bzip', 'BZip archive', [Compressed]);
   Add('bz2', 'application/x-bzip2', 'BZip2 archive', [Compressed]);
-  Add('css', 'text/css', 'Cascading Style Sheets (CSS)', [TEXT]);
-  Add('csv', 'text/csv', 'Comma-separated values (CSV)', [TEXT]);
+  Add('css', 'Text/css', 'Cascading Style Sheets (CSS)', [Text]);
+  Add('csv', 'Text/csv', 'Comma-separated values (CSV)', [Text]);
   Add('doc', 'application/msword', 'Microsoft Word');
   Add('docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'Microsoft Word (OpenXML)', [Compressed]);
   Add('epub', 'application/epub+zip', 'Electronic publication (EPUB)');
   Add('eot', 'application/vnd.ms-fontobject', 'MS Embedded OpenType fonts');
   Add('gif', 'image/gif', 'Graphics Interchange Format (GIF)', [Image]);
   Add('gz', 'application/gzip', 'GZip Compressed Archive', [Compressed]);
-  Add('htm',  'text/html', 'HyperText Markup Language (HTML)', [TEXT]);
-  Add('html', 'text/html', 'HyperText Markup Language (HTML)', [TEXT]);
+  Add('htm',  'Text/html', 'HyperText Markup Language (HTML)', [Text]);
+  Add('html', 'Text/html', 'HyperText Markup Language (HTML)', [Text]);
   Add('ico', 'image/x-icon', 'Icon format', [Image]);
-  Add('ics', 'text/calendar', 'iCalendar format');
+  Add('ics', 'Text/calendar', 'iCalendar format');
   Add('jar', 'application/java-archive', 'Java Archive (JAR)', [Compressed]);
   Add('jpeg', 'image/jpeg', 'JPEG images', [Compressed, Image]);
   Add('jpg', 'image/jpeg', 'JPEG images', [Compressed, Image]);
-  Add('js', 'text/javascript', 'JavaScript (ECMAScript)', [Executable, TEXT]);
-  Add('json', 'application/json', 'JSON format', [TEXT]);
+  Add('js', 'Text/javascript', 'JavaScript (ECMAScript)', [Executable, Text]);
+  Add('json', 'application/json', 'JSON format', [Text]);
+  Add('jsonc', 'application/json', 'JSON format', [Text]);
+  Add('json5', 'application/json', 'JSON format', [Text]);
   Add('jsonld', 'application/ld+json', 'JSON-LD format');
   Add('lua', 'application/x-httpd-lua', 'LUA Script file', [Executable]);
-  Add('markdown', 'text/markdown', 'Markdown document', [TEXT]);
-  Add('md', 'text/markdown', 'Markdown document', [TEXT]);
+  Add('py', 'application/x-httpd-python', 'Python file', [Executable]);
+  Add('markdown', 'Text/markdown', 'Markdown document', [Text, Rendered]);
+  Add('md', 'Text/markdown', 'Markdown document', [Text, Rendered]);
   Add('mid', 'audio/midi', 'Musical Instrument Digital Interface (MIDI)');
   Add('midi', 'audio/midi', 'Musical Instrument Digital Interface (MIDI)');
   Add('mp3', 'audio/mpeg', 'MP3 audio', [Compressed]);
@@ -172,7 +176,7 @@ begin
   Add('mpkg', 'application/vnd.apple.installer+xml', 'Apple Installer Package', [Compressed]);
   Add('odp', 'application/vnd.oasis.opendocument.presentation', 'OpenDocuemnt presentation document');
   Add('ods', 'application/vnd.oasis.opendocument.spreadsheet', 'OpenDocuemnt spreadsheet document');
-  Add('odt', 'application/vnd.oasis.opendocument.text', 'OpenDocument text document');
+  Add('odt', 'application/vnd.oasis.opendocument.Text', 'OpenDocument Text document');
   Add('oga', 'audio/ogg', 'OGG audio');
   Add('ogv', 'video/ogg', 'OGG video');
   Add('ogx', 'application/ogg', 'OGG');
@@ -183,13 +187,14 @@ begin
   Add('rar', 'application/x-rar-compressed', 'RAR archive', [Binary, Compressed]);
   Add('rtf', 'application/rtf', 'Rich Text Format (RTF)');
   Add('sh', 'application/x-sh', 'Bourne shell script', [Executable]);
-  Add('svg', 'image/svg+xml', 'Scalable Vector Graphics (SVG)');
+  Add('svg', 'image/svg+xml', 'Scalable Vector Graphics (SVG)', [Image]);
+  Add('svgz', 'image/svg+xml', 'Compressed Scalable Vector Graphics (SVGZ)', [Image, Compressed]);
   Add('swf', 'application/x-shockwave-flash', 'Small web format (SWF) or Adobe Flash document');
   Add('tar', 'application/x-tar', 'Tape Archive (TAR)', [Compressed]);
   Add('tif', 'image/tiff', 'Tagged Image File Format (TIFF)', [Image]);
   Add('tiff', 'image/tiff', 'Tagged Image File Format (TIFF)', [Image]);
   Add('ttf', 'font/ttf', 'TrueType Font');
-  Add('txt', 'text/plain', 'Text', [TEXT]);
+  Add('txt', 'text/plain', 'Text', [Text]);
   Add('vsd', 'application/vnd.visio', 'Microsft Visio');
   Add('wav', 'audio/x-wav', 'Waveform Audio Format');
   Add('weba', 'audio/webm', 'WEBM audio', [Compressed]);

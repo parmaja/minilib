@@ -1173,6 +1173,8 @@ var
   e: THTML.TParagraph;
 begin
   e := Scope.Element as THTML.TParagraph;
+  if e.Flush then
+    Scope.Classes.Add('m-0');
   Ctx.Writer.OpenInlineTag('p', Scope.ToString);
   if e.Text <> '' then
     Ctx.Writer.Write(e.Text);

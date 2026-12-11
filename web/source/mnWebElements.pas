@@ -1889,7 +1889,8 @@ type
       TParagraph = class(THTMLElement)
       public
         Text: string;
-        constructor Create(AParent: TmnwElement; AText: string = ''); reintroduce;
+        Flush: Boolean; //No margins
+        constructor Create(AParent: TmnwElement; AText: string = ''; AFlush: Boolean = False); reintroduce;
       end;
 
       THeadingStyle = set of (hsMuted);
@@ -5832,10 +5833,11 @@ end;
 
 { THTML.TParagraph }
 
-constructor THTML.TParagraph.Create(AParent: TmnwElement; AText: string);
+constructor THTML.TParagraph.Create(AParent: TmnwElement; AText: string; AFlush: Boolean);
 begin
   inherited Create(AParent);
   Text := AText;
+  Flush := AFlush;
 end;
 
 { THTML.THeading }
@@ -7881,7 +7883,7 @@ begin
   AlignItems := alCenter;
   Size := szSmall;
   Caption := Ctx._T('login_required', 'Login Required');
-  THTML.TParagraph.Create(This, Ctx._T('please_login', 'Please login'));
+  THTML.TParagraph.Create(This, Ctx._T('please_login', 'Please login'), True);
   THTML.TLink.Create(This, Path + '?redirect=' + URLEncodeComponent(Ctx.Request.URI), Ctx._T('login', 'Login'));
 end;
 
