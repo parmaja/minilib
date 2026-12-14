@@ -45,6 +45,7 @@ type
     FSynchronous: TmncSynchronous;
     FTempStore: TmncTempStore;
     FAutoCreate: Boolean;
+    FBusyTimeout: Integer;
     procedure SetExclusive(const AValue: Boolean);
     procedure SetJournalMode(const AValue: TmncJournalMode);
     procedure SetReadCommited(const AValue: Boolean);
@@ -74,6 +75,9 @@ type
     property Synchronous: TmncSynchronous read FSynchronous write FSynchronous default syncDefault;
     property JournalMode: TmncJournalMode read FJournalMode write SetJournalMode default jrmDefault;
     property TempStore: TmncTempStore read FTempStore write SetTempStore default tmpDefault;
+    //Milliseconds a statement waits for a lock held by another connection
+    //before sqlite3_step returns SQLITE_BUSY. 0 disables waiting.
+    property BusyTimeout: Integer read FBusyTimeout write FBusyTimeout default 5000;
     property CorrectDateTime: Boolean read FCorrectDateTime write FCorrectDateTime default True;
     property AutoCreate: Boolean read FAutoCreate write FAutoCreate default True;
     {TODO
@@ -401,6 +405,7 @@ begin
   inherited Create;
   FCorrectDateTime := True;
   FAutoCreate := True;
+  FBusyTimeout := 5000;
 end;
 
 class function TmncSQLiteConnection.Capabilities: TmncCapabilities;
@@ -460,7 +465,12 @@ procedure TmncSQLiteConnection.DoConnect;
 var
   f: Integer;
 begin
-  f := SQLITE_OPEN_READWRITE or SQLITE_OPEN_SHAREDCACHE;
+  //Do NOT open with SQLITE_OPEN_SHAREDCACHE. Shared-cache mode takes table
+  //level locks across connections, so with journal_mode=WAL a reader on one
+  //connection blocks a writer on another with SQLITE_LOCKED ("database table
+  //is locked") instead of allowing them to run concurrently. SQLite itself
+  //recommends against shared cache and it is incompatible with WAL.
+  f := SQLITE_OPEN_READWRITE;
   if not FileExists(Resource) then
   begin
     if AutoCreate then
@@ -631,6 +641,11 @@ procedure TmncSQLiteConnection.InitPragma;
 begin
   //Execute('PRAGMA full_column_names=0'); //deprecated
   //Execute('PRAGMA short_column_names=1'); //deprecated
+  //Wait for locks held by other connections instead of failing immediately
+  //with "database is locked". Set this before the other pragmas so a
+  //concurrent connect can not fail while changing journal mode.
+  if FBusyTimeout > 0 then
+    sqlite3_busy_timeout(FDBHandle, FBusyTimeout);
   Execute('PRAGMA encoding="UTF-8"');
   Execute('PRAGMA foreign_keys=ON');
 
