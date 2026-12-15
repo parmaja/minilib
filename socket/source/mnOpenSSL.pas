@@ -1426,7 +1426,6 @@ end;
 constructor TBIOStream.Create;
 begin
   inherited Create;
-  InitOpenSSL;
 end;
 
 destructor TBIOStream.Destroy;
@@ -1801,8 +1800,7 @@ begin
     raise EmnOpenSSLException.CreateLastError('fail to load certificate');
 end;
 
-procedure TContext.LoadFullChainFile(CertificateFile, PrivateKeyFile: utf8string
-  );
+procedure TContext.LoadFullChainFile(CertificateFile, PrivateKeyFile: utf8string);
 begin
   //LoadSysStore('MY');
   if not FileExists(CertificateFile) then
@@ -2066,6 +2064,7 @@ begin
 end;
 
 initialization
+  InitOpenSSL;
 finalization
   FreeThreadDigest;
 end.

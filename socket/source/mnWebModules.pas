@@ -354,6 +354,7 @@ type
     procedure Start;
     procedure Wait;
     procedure Stop;
+    function CountConnections: Integer;
     function Server<T: class>: T;
     property Started: Boolean read FStarted;
     property Default: TmodWebServer read GetDefault;
@@ -1008,6 +1009,15 @@ begin
     FDefault := AServer;
 end;
 
+function TWebServers.CountConnections: Integer;
+var
+  item : TWebServerItem;
+begin
+  for item in Self do
+    if (item.Server <> nil) and item.Server.Started then
+      Result := Result + item.Server.Count;
+end;
+
 procedure TWebServers.Disconnect;
 var
   item: TWebServerItem;
@@ -1335,5 +1345,4 @@ end;
 initialization
 finalization
   FreeAndNil(FWebServers);
-
 end.

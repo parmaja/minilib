@@ -330,6 +330,42 @@ type
     property OnStarted: TmnOnListenerNotify read FOnStarted write FOnStarted;
   end;
 
+// Console Commands
+
+  TConsoleCommandProc = procedure(Params: TStrings) of object;
+
+  TConsoleCommandOption = (
+    cmdCommandLine, //Command line only
+    cmdDisabled
+  );
+
+  TConsoleCommandOptions = set of TConsoleCommandOption;
+
+  TConsoleCommand = class(TmnNamedObject)
+  public
+    Options: TConsoleCommandOptions;
+    Proc: TConsoleCommandProc;
+    Note: string;
+    SyncIt: Boolean;
+    procedure Execute;
+  end;
+
+  TConsoleCommandExecute = class(TObject)
+  public
+    Command: TConsoleCommand;
+    Params: TStrings;
+    constructor Create;
+    destructor Destroy; override;
+    procedure Execute;
+  end;
+
+  TConsoleCommands = class(TmnNamedObjectList<TConsoleCommand>)
+  public
+    function Add(Sync: Boolean; Name: UTF8String; Proc: TConsoleCommandProc; ANote: string = ''): TConsoleCommand; overload;
+    function Add(Name: UTF8String; Proc: TConsoleCommandProc; ANote: string = ''): TConsoleCommand; overload;
+    function Execute(AThread: TThread; Name: UTF8String; Params: TStrings = nil): Boolean; overload;
+  end;
+
 implementation
 
 { TmnSimpleServerConnection }
@@ -1025,7 +1061,7 @@ begin
       if Log(not FileExists(CertificateFile), 'CertificateFile not exists:'+CertificateFile) then
         Exit;
 
-      if Log((PrivateKeyFile<>'') and not FileExists(PrivateKeyFile), 'PrivateKeyFile not exists:'+PrivateKeyFile) then //maybe load pfx file
+      if Log((PrivateKeyFile<>'') and not FileExists(PrivateKeyFile), 'PrivateKeyFile not exists: '+PrivateKeyFile) then //maybe load pfx file
         Exit;
 
       InitOpenSSL;
@@ -1289,6 +1325,81 @@ destructor TLockStringList.Destroy;
 begin
   FLock.Free;
   inherited;
+end;
+
+{ TConsoleCommands }
+
+function TConsoleCommands.Add(Sync: Boolean; Name: UTF8String; Proc: TConsoleCommandProc; ANote: string): TConsoleCommand;
+begin
+  Result := TConsoleCommand.Create;
+  Result.Name := Name;
+  Result.Proc := proc;
+  Result.Note := ANote;
+  Result.SyncIt := Sync;
+  inherited Add(Result);
+end;
+
+function TConsoleCommands.Add(Name: UTF8String; Proc: TConsoleCommandProc; ANote: string): TConsoleCommand;
+begin
+  Result := Add(False, Name, Proc, ANote);
+end;
+
+function TConsoleCommands.Execute(AThread: TThread; Name: UTF8String; Params: TStrings): Boolean;
+var
+  Command: TConsoleCommand;
+  Exec :TConsoleCommandExecute;
+begin
+  Command := Find(Name);
+  Result := Command <> nil;
+  if Result then
+  begin
+    Exec := TConsoleCommandExecute.Create;
+    Exec.Command := Command;
+    Exec.Params.Assign(Params);
+
+    if AThread = nil then
+      Exec.Execute
+    else if Command.SyncIt then
+      TThread.Synchronize(AThread, Exec.Execute)
+    else
+      TThread.Queue(AThread, Exec.Execute);
+  end;
+end;
+
+{ TConsoleCommand }
+
+procedure TConsoleCommand.Execute;
+begin
+end;
+
+{ TConsoleCommandExecute }
+
+constructor TConsoleCommandExecute.Create;
+begin
+  inherited Create;
+  Params := TStringList.Create;
+end;
+
+destructor TConsoleCommandExecute.Destroy;
+begin
+  FreeAndNil(Params);
+  inherited;
+end;
+
+procedure TConsoleCommandExecute.Execute;
+begin
+  try
+    try
+      Command.Proc(Params);
+    except
+      on E: Exception do
+      begin
+        Log.WriteLn(lglError, 'Could not start: ' + E.Message);
+      end;
+    end;
+  finally
+    Free;
+  end;
 end;
 
 end.

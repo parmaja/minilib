@@ -100,6 +100,11 @@ var reload_elements = [];
 
 function reloadElements()
 {
+  //Never fetch before the page is fully loaded (window load, i.e.
+  //readyState 'complete'), even if called directly before init()
+  if (document.readyState !== 'complete')
+    return;
+
   reload_elements.forEach(element => {
     const tagUrl = element.getAttribute('data-mnw-refresh-url');
     let tagStamp = element.getAttribute('data-mnw-stamp');
@@ -355,7 +360,13 @@ function finish()
     mnw.ws.close();*/
 }
 
-window.addEventListener('load', init);
+//If this script is loaded after the load event has already fired
+//(async/deferred/dynamic include) the listener would never run,
+//so init straight away; 'complete' means the page is fully loaded
+if (document.readyState === 'complete')
+  init();
+else
+  window.addEventListener('load', init);
 window.addEventListener("beforeunload", finish);
 
 /* Bootstrap Functions */

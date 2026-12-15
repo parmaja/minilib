@@ -725,6 +725,8 @@ type
 
     property Server: TmodModuleServer read FServer;
     property IsDefault: Boolean read FIsDefault write FIsDefault;
+  public
+    class procedure RegisterConsoleCommands(ACommands:TConsoleCommands); virtual;
   end;
 
   TmodModuleClass = class of TmodModule;
@@ -2648,6 +2650,10 @@ begin
   Result := FCommands.Add(vName, CommandClass);
   if AFallback then
     FFallbackCommand := CommandClass;
+end;
+
+class procedure TmodModule.RegisterConsoleCommands(ACommands: TConsoleCommands);
+begin
 end;
 
 procedure TmodModule.Reload;
