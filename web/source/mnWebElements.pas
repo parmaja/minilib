@@ -8,6 +8,10 @@
 {$WARN 5024 off : Parameter "$1" not used}
 {$ENDIF}
 {$H+}{$M+}
+
+{$ifdef mswindows}
+{$define windows}
+{$endif}
 {**
  *  This file is part of the "MiniLib"
  *
@@ -435,6 +439,7 @@ type
     //Schema URL with http://host:80/basepath/assets/schema
     function GetAssetsPath: string;
     function GetAssetsURL: string;
+    function GetFaviconURL: string;
     //Dir of PublicPath of assets
     function GetAssetDir: string;
     function GetLocationPath(AElement: TmnwElement; Location: TLocation): string; overload;
@@ -1277,6 +1282,35 @@ type
     olfOffline
   );
 
+  { TmnwAppIcon }
+
+  TmnwAppIcon = class(TObject)
+  private
+    FLock: TCriticalSection;
+    FData: TMemoryStream;
+    FLoaded: Boolean;
+    FFileDate: TDateTime;
+    FContentType: string;
+    function GetIsEmpty: Boolean;
+    function GetData: TMemoryStream;
+    function GetFileDate: TDateTime;
+  protected
+    procedure DoExtract; virtual;
+  public
+    constructor Create;
+    destructor Destroy; override;
+    procedure Clear;
+    function EnsureLoaded: Boolean;
+    procedure LoadFromFile(const AFileName: string);
+    procedure LoadFromStream(AStream: TStream; const AContentType: string = 'image/x-icon');
+    function ExtractFromModule(hMod: THandle = 0): Boolean;
+    procedure SaveToStream(AStream: TStream);
+    property Data: TMemoryStream read GetData;
+    property FileDate: TDateTime read GetFileDate;
+    property ContentType: string read FContentType write FContentType;
+    property IsEmpty: Boolean read GetIsEmpty;
+  end;
+
   { TmnwWeb }
 
   TmnwWeb = class(TmnObjectList<TmnwSchema>)
@@ -1303,6 +1337,7 @@ type
     function GetIsSecure: Boolean;
     function GetDomain: string;
     function GetPort: string;
+    function GetAppIcon: TmnwAppIcon;
   protected
     procedure SchemaCreated(Schema: TmnwSchema); virtual;
     procedure Created; override;
@@ -1351,6 +1386,7 @@ type
 
     property Lock: TMREWSync read FLock;
     property Assets: TAssetsSchema read FAssets;
+    property AppIcon: TmnwAppIcon read GetAppIcon;
     property DefaultSchema: TmnwRegisterdSchema read FDefaultSchema;
     //Public Web Files
     property PublicPath: string read GetPublicPath;// write FPublicPath;
@@ -1535,11 +1571,13 @@ type
       TDocument = class(TAssets)
       private
         FTitle: string;
+        FFavicon: string;
         FBody: TBody;
       protected
         procedure Created; override;
       public
         property Title: string read FTitle write FTitle;
+        property Favicon: string read FFavicon write FFavicon;
         destructor Destroy; override;
         property Body: TBody read FBody;
       end;
@@ -2352,7 +2390,9 @@ type
   TAssetsSchema = class(TmnwSchema)
   private
     FLogoFile: string;
+    FFavicon: TmnwSchema.TMemory;
     procedure SetLogoFile(const Value: string);
+    function GetFavicon: TmnwSchema.TMemory;
   protected
     //FLogo: THTML.TMemory;  
     procedure Created; override;
@@ -2362,6 +2402,7 @@ type
     procedure Start; override;
     //property Logo: THTML.TMemory read FLogo;
     property LogoFile: string read FLogoFile write SetLogoFile;
+    property Favicon: TmnwSchema.TMemory read GetFavicon;
     function GetPublicPath: string; override;
   end;
 
@@ -2501,6 +2542,7 @@ function EscapeAttr(const S: string): string;
 
 function Renderers: TmnwRenderers;
 function Libraries: TmnwLibraries;
+function AppIcon: TmnwAppIcon;
 
 function _T(const Key: string; const Lang: string; const Default: string = ''): string;
 procedure InitLanguages(const APath: string);
@@ -2513,7 +2555,378 @@ implementation
 
 uses  
   Generics.Collections,
+  {$ifdef windows}
+  Windows,
+  {$endif}
   mnBase64;
+
+var
+  FAppIcon: TmnwAppIcon = nil;
+
+function AppIcon: TmnwAppIcon;
+begin
+  if FAppIcon = nil then
+    FAppIcon := TmnwAppIcon.Create;
+  Result := FAppIcon;
+end;
+
+{ TmnwAppIcon }
+
+constructor TmnwAppIcon.Create;
+begin
+  inherited Create;
+  FLock := TCriticalSection.Create;
+  FData := TMemoryStream.Create;
+  FContentType := 'image/x-icon';
+  FLoaded := False;
+  FFileDate := 0;
+end;
+
+destructor TmnwAppIcon.Destroy;
+begin
+  FreeAndNil(FData);
+  FreeAndNil(FLock);
+  inherited Destroy;
+end;
+
+procedure TmnwAppIcon.Clear;
+begin
+  FLock.Enter;
+  try
+    FData.Clear;
+    FLoaded := False;
+    FFileDate := 0;
+  finally
+    FLock.Leave;
+  end;
+end;
+
+function TmnwAppIcon.GetData: TMemoryStream;
+begin
+  EnsureLoaded;
+  Result := FData;
+end;
+
+function TmnwAppIcon.GetFileDate: TDateTime;
+begin
+  EnsureLoaded;
+  Result := FFileDate;
+end;
+
+function TmnwAppIcon.GetIsEmpty: Boolean;
+begin
+  Result := not EnsureLoaded;
+end;
+
+function TmnwAppIcon.EnsureLoaded: Boolean;
+begin
+  if not FLoaded then
+  begin
+    FLock.Enter;
+    try
+      if not FLoaded then
+      begin
+        DoExtract;
+        FLoaded := True;
+      end;
+    finally
+      FLock.Leave;
+    end;
+  end;
+  Result := (FData <> nil) and (FData.Size > 0);
+end;
+
+procedure TmnwAppIcon.LoadFromFile(const AFileName: string);
+begin
+  FLock.Enter;
+  try
+    FData.Clear;
+    FData.LoadFromFile(AFileName);
+    FileAge(AFileName, FFileDate);
+    FContentType := DocumentToContentType(AFileName);
+    if FContentType = '' then
+      FContentType := 'image/x-icon';
+    FLoaded := True;
+  finally
+    FLock.Leave;
+  end;
+end;
+
+procedure TmnwAppIcon.LoadFromStream(AStream: TStream; const AContentType: string);
+begin
+  FLock.Enter;
+  try
+    FData.Clear;
+    FData.LoadFromStream(AStream);
+    FContentType := AContentType;
+    FFileDate := Now;
+    FLoaded := True;
+  finally
+    FLock.Leave;
+  end;
+end;
+
+procedure TmnwAppIcon.SaveToStream(AStream: TStream);
+begin
+  FLock.Enter;
+  try
+    EnsureLoaded;
+    FData.Position := 0;
+    AStream.CopyFrom(FData, FData.Size);
+  finally
+    FLock.Leave;
+  end;
+end;
+
+procedure TmnwAppIcon.DoExtract;
+var
+  aAppFile: string;
+  aDir: string;
+
+  function TryLoadResource(const ResName: string; const AContentType: string = 'image/x-icon'): Boolean;
+  var
+    ResStream: TResourceStream;
+  begin
+    Result := False;
+    try
+      ResStream := TResourceStream.Create(HInstance, ResName, {$ifdef FPC}'RT_RCDATA'{$else}RT_RCDATA{$endif});
+      try
+        LoadFromStream(ResStream, AContentType);
+        Result := True;
+      finally
+        ResStream.Free;
+      end;
+    except
+      // Resource not found
+    end;
+  end;
+
+  function TryLoadFile(const AFileName: string): Boolean;
+  begin
+    Result := FileExists(AFileName);
+    if Result then
+      LoadFromFile(AFileName);
+  end;
+
+begin
+  FData.Clear;
+  FFileDate := 0;
+
+  // 1. Try extracting from current executable's resources (Windows PE)
+  if ExtractFromModule(0) then
+    Exit;
+
+  // 2. Try embedded RCDATA resources (cross-platform: Linux/Windows with FPC or Delphi)
+  if TryLoadResource('FAVICON') or TryLoadResource('APPICON') or TryLoadResource('MAINICON') then
+    Exit;
+
+  // 3. Fallbacks: check for icon files on disk
+  aAppFile := ParamStr(0);
+  if aAppFile <> '' then
+  begin
+    aDir := ExtractFilePath(aAppFile);
+
+    // <appname>.ico / .png / .svg
+    if TryLoadFile(ChangeFileExt(aAppFile, '.ico')) or
+       TryLoadFile(ChangeFileExt(aAppFile, '.png')) or
+       TryLoadFile(ChangeFileExt(aAppFile, '.svg')) then
+      Exit;
+
+    // <appname>_Icon.ico / .png
+    if TryLoadFile(aDir + ChangeFileExt(ExtractFileName(aAppFile), '_Icon.ico')) or
+       TryLoadFile(aDir + ChangeFileExt(ExtractFileName(aAppFile), '_Icon.png')) then
+      Exit;
+
+    // favicon.ico / .png / .svg next to exe
+    if TryLoadFile(aDir + 'favicon.ico') or
+       TryLoadFile(aDir + 'favicon.png') or
+       TryLoadFile(aDir + 'favicon.svg') then
+      Exit;
+  end;
+
+  // favicon.ico / .png / .svg in current working dir
+  if TryLoadFile('favicon.ico') or
+     TryLoadFile('favicon.png') or
+     TryLoadFile('favicon.svg') then
+    Exit;
+end;
+
+{$ifdef windows}
+type
+  PGroupIconHeader = ^TGroupIconHeader;
+  TGroupIconHeader = packed record
+    idReserved: Word;
+    idType: Word;
+    idCount: Word;
+  end;
+
+  PGroupIconDirEntry = ^TGroupIconDirEntry;
+  TGroupIconDirEntry = packed record
+    bWidth: Byte;
+    bHeight: Byte;
+    bColorCount: Byte;
+    bReserved: Byte;
+    wPlanes: Word;
+    wBitCount: Word;
+    dwBytesInRes: DWORD;
+    nID: Word;
+  end;
+
+  PIconDirEntry = ^TIconDirEntry;
+  TIconDirEntry = packed record
+    bWidth: Byte;
+    bHeight: Byte;
+    bColorCount: Byte;
+    bReserved: Byte;
+    wPlanes: Word;
+    wBitCount: Word;
+    dwBytesInRes: DWORD;
+    dwImageOffset: DWORD;
+  end;
+
+function EnumResNameProc(hModule: HMODULE; lpszType, lpszName: PChar; lParam: LPARAM): BOOL; stdcall;
+begin
+  if NativeUInt(lpszName) < $10000 then
+    PString(lParam)^ := '#' + IntToStr(NativeUInt(lpszName))
+  else
+    PString(lParam)^ := string(lpszName);
+  Result := False; // Stop after first icon found
+end;
+
+function FindMainGroupIcon(hMod: HMODULE): HRSRC;
+var
+  ResName: string;
+begin
+  Result := FindResource(hMod, 'MAINICON', RT_GROUP_ICON);
+  if Result = 0 then
+    Result := FindResource(hMod, MAKEINTRESOURCE(1), RT_GROUP_ICON);
+  if Result = 0 then
+  begin
+    ResName := '';
+    EnumResourceNames(hMod, RT_GROUP_ICON, @EnumResNameProc, LPARAM(@ResName));
+    if ResName <> '' then
+    begin
+      if (ResName <> '') and (ResName[1] = '#') then
+        Result := FindResource(hMod, MAKEINTRESOURCE(StrToIntDef(Copy(ResName, 2, MaxInt), 1)), RT_GROUP_ICON)
+      else
+        Result := FindResource(hMod, PChar(ResName), RT_GROUP_ICON);
+    end;
+  end;
+end;
+{$endif}
+
+function TmnwAppIcon.ExtractFromModule(hMod: THandle): Boolean;
+{$ifdef windows}
+var
+  vModule: HMODULE;
+  hGroupRes: HRSRC;
+  hGroupGlobal: HGLOBAL;
+  GroupData: Pointer;
+  GroupHeader: PGroupIconHeader;
+  GroupEntry: PGroupIconDirEntry;
+  IconHeader: TGroupIconHeader;
+  IconEntry: TIconDirEntry;
+  ImageOffset: DWORD;
+  i: Integer;
+  hIconRes: HRSRC;
+  hIconGlobal: HGLOBAL;
+  IconData: Pointer;
+  IconSize: DWORD;
+  EntriesPtr: PByte;
+  aAppFile: string;
+begin
+  Result := False;
+  vModule := HMODULE(hMod);
+  if vModule = 0 then
+  begin
+    vModule := MainInstance;
+    if vModule = 0 then
+      vModule := HInstance;
+  end;
+
+  hGroupRes := FindMainGroupIcon(vModule);
+  if hGroupRes = 0 then
+    Exit;
+
+  hGroupGlobal := LoadResource(vModule, hGroupRes);
+  if hGroupGlobal = 0 then
+    Exit;
+
+  GroupData := LockResource(hGroupGlobal);
+  if GroupData = nil then
+    Exit;
+
+  GroupHeader := PGroupIconHeader(GroupData);
+  if (GroupHeader.idType <> 1) or (GroupHeader.idCount = 0) then
+    Exit;
+
+  FLock.Enter;
+  try
+    FData.Clear;
+
+    // Header
+    IconHeader.idReserved := 0;
+    IconHeader.idType := 1;
+    IconHeader.idCount := GroupHeader.idCount;
+    FData.WriteBuffer(IconHeader, SizeOf(IconHeader));
+
+    // Calculate initial image offset after directory
+    ImageOffset := SizeOf(TGroupIconHeader) + GroupHeader.idCount * SizeOf(TIconDirEntry);
+    EntriesPtr := PByte(GroupData) + SizeOf(TGroupIconHeader);
+
+    // Write directory entries
+    for i := 0 to GroupHeader.idCount - 1 do
+    begin
+      GroupEntry := PGroupIconDirEntry(EntriesPtr + i * SizeOf(TGroupIconDirEntry));
+      IconEntry.bWidth := GroupEntry.bWidth;
+      IconEntry.bHeight := GroupEntry.bHeight;
+      IconEntry.bColorCount := GroupEntry.bColorCount;
+      IconEntry.bReserved := GroupEntry.bReserved;
+      IconEntry.wPlanes := GroupEntry.wPlanes;
+      IconEntry.wBitCount := GroupEntry.wBitCount;
+      IconEntry.dwBytesInRes := GroupEntry.dwBytesInRes;
+      IconEntry.dwImageOffset := ImageOffset;
+      FData.WriteBuffer(IconEntry, SizeOf(IconEntry));
+      Inc(ImageOffset, GroupEntry.dwBytesInRes);
+    end;
+
+    // Write icon image bits
+    for i := 0 to GroupHeader.idCount - 1 do
+    begin
+      GroupEntry := PGroupIconDirEntry(EntriesPtr + i * SizeOf(TGroupIconDirEntry));
+      hIconRes := FindResource(vModule, MAKEINTRESOURCE(GroupEntry.nID), RT_ICON);
+      if hIconRes = 0 then
+        Exit;
+
+      hIconGlobal := LoadResource(vModule, hIconRes);
+      if hIconGlobal = 0 then
+        Exit;
+
+      IconData := LockResource(hIconGlobal);
+      IconSize := SizeofResource(vModule, hIconRes);
+      if (IconData = nil) or (IconSize = 0) then
+        Exit;
+
+      FData.WriteBuffer(IconData^, IconSize);
+    end;
+
+    FContentType := 'image/x-icon';
+    aAppFile := ParamStr(0);
+    if (aAppFile <> '') and FileExists(aAppFile) then
+      FileAge(aAppFile, FFileDate)
+    else
+      FFileDate := Now;
+    FLoaded := True;
+    Result := True;
+  finally
+    FLock.Leave;
+  end;
+end;
+{$else}
+begin
+  Result := False;
+end;
+{$endif}
 
 function DirectionToStr(Direction: TDirection): string;
 begin
@@ -2787,7 +3200,7 @@ begin
         Languages.Add(ConcatString(LangCode, '.', Suffix), LangData);
     until FindNext(SR) <> 0;
   finally
-    FindClose(SR);
+    SysUtils.FindClose(SR);
   end;
 end;
 
@@ -3615,6 +4028,11 @@ begin
   Result := Module.PublicPath;
 end;
 
+function TmnwWeb.GetAppIcon: TmnwAppIcon;
+begin
+  Result := mnWebElements.AppIcon;
+end;
+
 function TmnwWeb.CreateSchema(const aSchemaName: string): TmnwSchema;
 var
   SchemaItem: TmnwRegisterdSchema;
@@ -3667,6 +4085,15 @@ begin
       aSchemaName := aRoutes[0]
     else
       aSchemaName := '';
+
+    if (SameText(aSchemaName, 'favicon.ico') or SameText(aSchemaName, 'favicon.png')) and (Assets <> nil) and (Assets.Favicon <> nil) then
+    begin
+      Ctx.Schema := Assets;
+      Ctx.Element := Assets.Favicon;
+      AtomicIncrement(Assets.Usage);
+      Result := True;
+      exit;
+    end;
 
     //* Read the session before looking a schema up: FindBy matches the
     //* reference of a schemaSession schema against the session ID, an ID read
@@ -4557,7 +4984,10 @@ begin
     Ctx.Writer.OpenTag('html');
     Ctx.Writer.OpenTag('head');
     Ctx.Writer.AddTag('title', '', 'Index of ' + APath);
-    Ctx.Writer.AddShortTag('link', 'rel="icon" href="data:,"'); //disable call favicon.ico
+    if (Ctx.Web.Assets <> nil) and (Ctx.Web.Assets.Favicon <> nil) then
+      Ctx.Writer.AddShortTag('link', 'rel="icon" type="' + Ctx.Web.Assets.Favicon.GetContentType('') + '" href="' + Ctx.GetFaviconURL + '"')
+    else
+      Ctx.Writer.AddShortTag('link', 'rel="icon" href="data:,"'); //disable call favicon.ico
     Ctx.Writer.AddShortTag('meta', 'charset="UTF-8"');
     Ctx.Writer.AddShortTag('meta', 'name="viewport" content="width=device-width, initial-scale=1"');
     Ctx.Writer.AddTag('style', '', 'body { font-family: monospace; }');
@@ -4804,6 +5234,7 @@ end;
 procedure THTML.TDocument.Created;
 begin
   inherited;
+  FFavicon := '';
   FBody := TBody.Create(Self, [elEmbed, elInternal]);
 end;
 
@@ -5448,9 +5879,20 @@ begin
 end;
 
 procedure TmnwSchema.TMemory.DoRespond(const Ctx: TmnwContext);
+var
+  aStream: TmnPointerStream;
 begin
-  Data.Seek(0, soBeginning);
-  Ctx.Response.SendStream(Data, FileName, Data.Size, FileDate);
+  if (Data <> nil) and (Data.Size > 0) then
+  begin
+    aStream := TmnPointerStream.Create(Data.Memory, Data.Size);
+    try
+      Ctx.Response.SendStream(aStream, FileName, aStream.Size, FileDate, [], ContentType);
+    finally
+      aStream.Free;
+    end;
+  end
+  else
+    Ctx.Response.RespondNoContent;
 end;
 
 procedure TmnwSchema.TMemory.Created;
@@ -6100,8 +6542,23 @@ begin
   //FLogo := THTML.TMemory.Create(This);
   //FLogo.Name := 'logo';
   //FLogo.Route := 'logo';
+  FFavicon := nil;
   FPhase := scmpNormal;
   ServeFiles := [serveEnabled, serveSmart, serveDefault];
+end;
+
+function TAssetsSchema.GetFavicon: TmnwSchema.TMemory;
+begin
+  if (FFavicon = nil) and not AppIcon.IsEmpty then
+  begin
+    FFavicon := TmnwSchema.TMemory.Create(This);
+    FFavicon.Name := 'favicon.ico';
+    FFavicon.Route := 'favicon.ico';
+    FFavicon.LoadFromStream(AppIcon.Data, AppIcon.ContentType);
+    FFavicon.FileName := 'favicon.ico';
+    FFavicon.FileDate := AppIcon.FileDate;
+  end;
+  Result := FFavicon;
 end;
 
 procedure TAssetsSchema.SetLogoFile(const Value: string);
@@ -6121,6 +6578,8 @@ begin
   inherited;
   Name := 'Assets';
   Route := 'assets';
+
+  GetFavicon;
   
   Libraries.Lock.BeginRead;
   try
@@ -6179,7 +6638,7 @@ begin
   if (ARequest.Route.Count > 0) then
   begin
     // Files with extensions are treated as commands (e.g. favicon.ico)
-    if StartsStr('.', ARequest.Route[ARequest.Route.Count - 1]) then
+    if (ExtractFileExt(ARequest.Route[ARequest.Route.Count - 1]) <> '') or StartsStr('.', ARequest.Route[ARequest.Route.Count - 1]) then
       ARequest.Command := ARequest.Route[ARequest.Route.Count - 1]
     else
       ARequest.Command := ARequest.Route[0]; //TODO or 1?
@@ -6682,6 +7141,11 @@ end;
 function TmnwContext.GetAssetsURL: string;
 begin
   Result := GetURL(Schema.Web.Assets);
+end;
+
+function TmnwContext.GetFaviconURL: string;
+begin
+  Result := AddEndURL(GetAssetsPath) + 'favicon.ico';
 end;
 
 function TmnwContext.GetDefaultPath: string;
@@ -7421,7 +7885,17 @@ begin
   Ctx.Writer.OpenTag('head');
   Ctx.Writer.AddTag('title', '', e.Title);
   //Ctx.Writer.AddShortTag('link', 'rel="shortcut icon" href="#"');
-  Ctx.Writer.AddShortTag('link', 'rel="icon" href="data:,"'); //disable call favicon.ico
+  if e.Favicon <> '' then
+  begin
+    if e.Favicon = 'none' then
+      Ctx.Writer.AddShortTag('link', 'rel="icon" href="data:,"')
+    else
+      Ctx.Writer.AddShortTag('link', 'rel="icon" href="' + e.Favicon + '"');
+  end
+  else if (Ctx.Web <> nil) and (Ctx.Web.Assets <> nil) and (Ctx.Web.Assets.Favicon <> nil) then
+    Ctx.Writer.AddShortTag('link', 'rel="icon" type="' + Ctx.Web.Assets.Favicon.GetContentType('') + '" href="' + Ctx.GetFaviconURL + '"')
+  else
+    Ctx.Writer.AddShortTag('link', 'rel="icon" href="data:,"'); //disable call favicon.ico
   Ctx.Writer.AddShortTag('meta', 'charset="UTF-8"');
   Ctx.Writer.AddShortTag('meta', 'name="viewport" content="width=device-width, initial-scale=1"');
   if e.Parent <> nil then // Only root have head
@@ -7973,6 +8447,7 @@ initialization
   Libraries.RegisterLibrary(TJQuery_Library);
   Libraries.RegisterLibrary(THighlightJS_Library);
 finalization
+  FreeAndNil(FAppIcon);
   FreeAndNil(FRenderers);
   FreeAndNil(FLibraries);
   FreeAndNil(Languages);
