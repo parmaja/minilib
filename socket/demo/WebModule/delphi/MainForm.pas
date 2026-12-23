@@ -134,7 +134,7 @@ end;
 procedure TMain.HttpServerBeforeOpen(Sender: TObject);
 var
   aPublicPath: string;
-  aDocModule: TmodWebModule;
+  aDocModule: TmodWebFileModule;
   aHomeModule: THomeModule;
 begin
   aPublicPath := HomePathEdit.Text;
@@ -160,11 +160,9 @@ begin
 
   if aDocModule <> nil then
   begin
-    with aDocModule as TmodWebFileModule do
-      ServeFiles := ServeFiles + [serveIndex];
     aDocModule.PublicPath := aPublicPath;
     aDocModule.AliasName := DocAliasEdit.Text;
-    (aDocModule as TmodWebFileModule).ServeFiles:= [serveEnabled, serveIndex, serveDefault, serveSmart];
+    aDocModule.ServeFiles := [serveEnabled, serveIndex, serveDefault, serveSmart];
 
     if KeepAliveChk.Checked then
       aDocModule.UseKeepAlive := ovYes

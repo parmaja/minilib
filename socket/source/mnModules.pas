@@ -3439,8 +3439,7 @@ begin
   Cookies.SetRequestText(Header['Cookie']);
 
   FAccept := Header.ReadString('Accept'); //TODO zaher check it
-  KeepAlive := (Use.KeepAlive = ovUndefined) and SameText(Header.ReadString('Connection'), 'Keep-Alive');
-  KeepAlive := KeepAlive or ((Use.KeepAlive = ovYes) and not SameText(Header.ReadString('Connection'), 'close'));
+  KeepAlive := (Use.KeepAlive in [ovUndefined, ovYes]) and SameText(Header.ReadString('Connection'), 'Keep-Alive'); //Upgrade will managed by upgraded protocol
 
   aChunked := Header.Field['Transfer-Encoding'].Have('chunked', [',']);
 

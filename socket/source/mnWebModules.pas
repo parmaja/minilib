@@ -140,6 +140,7 @@ type
   TmodWebFileModule = class(TmodWebModule)
   private
     FServeFiles: TmodServeFiles;
+    procedure SetServeFiles(const Value: TmodServeFiles);
   protected
     FDefaultDocuments: TStringList;
     procedure SetDefaultDocuments(AValue: TStringList);
@@ -149,7 +150,7 @@ type
   public
     destructor Destroy; override;
     property DefaultDocuments: TStringList read FDefaultDocuments write SetDefaultDocuments;
-    property ServeFiles: TmodServeFiles read FServeFiles write FServeFiles;
+    property ServeFiles: TmodServeFiles read FServeFiles write SetServeFiles;
   end;
 
   TwebFileCommand = class(TwebCommand)
@@ -617,6 +618,11 @@ begin
   FDefaultDocuments.Assign(AValue);
 end;
 
+procedure TmodWebFileModule.SetServeFiles(const Value: TmodServeFiles);
+begin
+  FServeFiles := Value;
+end;
+
 procedure TmodWebFileModule.Init;
 begin
   inherited;
@@ -634,7 +640,7 @@ begin
   FDefaultDocuments.Add('index.htm');
   FDefaultDocuments.Add('default.html');
   FDefaultDocuments.Add('default.htm');
-  ServeFiles:= [serveEnabled, serveIndex, serveDefault, serveSmart];
+  FServeFiles:= [serveEnabled, serveIndex, serveDefault, serveSmart];
 end;
 
 procedure TmodWebFileModule.Started;
@@ -819,7 +825,7 @@ begin
         aDocument := aFile;
     end;
 
-    if (serveIndex in Options) and EndsDelimiter(aDocument) then
+    if (serveIndex in Options) and DirectoryExists(aDocument) then
     begin
       Response.Answer := hrOK;
       Response.ContentType := 'text/html';
