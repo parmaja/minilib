@@ -96,13 +96,15 @@ end;
 
 procedure TMain.Start;
 begin
-  if UseSSLChk.Checked then
-    ServerLog('use https://localhost:' + PortEdit.Text + '/doc/')
-  else
-    ServerLog('use http://localhost:' + PortEdit.Text + '/doc/');
   ChallengeServer.Enabled := UseSSLChk.Checked and StagingChk.Checked;
 
-  WebServers.Start;
+  if WebServers.Start then
+  begin
+    if UseSSLChk.Checked then
+      ServerLog('use https://localhost:' + PortEdit.Text + '/doc/')
+    else
+      ServerLog('use http://localhost:' + PortEdit.Text + '/doc/');
+  end;
 end;
 
 procedure TMain.StartBtnClick(Sender: TObject);
@@ -186,7 +188,6 @@ begin
 //    aHomeModule.Domain := 'localhost';
 //    aHomeModule.Port := HttpServer.Port;
 //    aHomeModule.AssetsURL := '/' + aHomeModule.AliasName + '/assets/';
-    aHomeModule.Web.PublicPath := IncludePathDelimiter(aPublicPath);
     aHomeModule.PublicPath := IncludePathDelimiter(aPublicPath);
     aHomeModule.PrivatePath := aHomeModule.Web.AppPath;
     aHomeModule.Web.CompactMode := False;
@@ -388,6 +389,7 @@ begin
   HttpServer.OnAfterClose := HttpServerAfterClose;
   HttpServer.OnChanged :=  HttpServerChanged;
   HttpServer.OnLog := ServerLog;
+  WebServers.AddServer('HttpServer', HttpServer);
 
   HttpServer.Add(TmodWebFileModule, 'doc', 'doc');
   THomeModule.Create(HttpServer, 'home', 'home');

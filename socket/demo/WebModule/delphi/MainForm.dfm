@@ -4,7 +4,7 @@ object Main: TMain
   BiDiMode = bdLeftToRight
   Caption = 'Mini Web Server'
   ClientHeight = 377
-  ClientWidth = 453
+  ClientWidth = 497
   Color = clBtnFace
   CustomTitleBar.CaptionAlignment = taCenter
   Font.Charset = DEFAULT_CHARSET
@@ -16,7 +16,7 @@ object Main: TMain
   OnCreate = FormCreate
   OnDestroy = FormDestroy
   DesignSize = (
-    453
+    497
     377)
   TextHeight = 13
   object Label1: TLabel
@@ -27,7 +27,7 @@ object Main: TMain
     Caption = 'Home Path'
   end
   object Label2: TLabel
-    Left = 276
+    Left = 320
     Top = 9
     Width = 19
     Height = 13
@@ -36,7 +36,7 @@ object Main: TMain
     ExplicitLeft = 264
   end
   object Label5: TLabel
-    Left = 167
+    Left = 211
     Top = 33
     Width = 22
     Height = 13
@@ -45,7 +45,7 @@ object Main: TMain
     ExplicitLeft = 170
   end
   object Label6: TLabel
-    Left = 259
+    Left = 303
     Top = 33
     Width = 28
     Height = 13
@@ -63,7 +63,7 @@ object Main: TMain
   object Memo: TMemo
     Left = 0
     Top = 208
-    Width = 453
+    Width = 497
     Height = 169
     Align = alBottom
     Anchors = [akLeft, akTop, akRight, akBottom]
@@ -72,11 +72,12 @@ object Main: TMain
     ReadOnly = True
     ScrollBars = ssVertical
     TabOrder = 2
+    ExplicitWidth = 453
   end
   object StartBtn: TButton
-    Left = 381
+    Left = 415
     Top = 6
-    Width = 68
+    Width = 78
     Height = 22
     Anchors = [akTop, akRight]
     Caption = 'Start'
@@ -87,18 +88,19 @@ object Main: TMain
   object HomePathEdit: TEdit
     Left = 80
     Top = 6
-    Width = 173
+    Width = 217
     Height = 21
     Anchors = [akLeft, akTop, akRight]
     BiDiMode = bdLeftToRight
     ParentBiDiMode = False
     TabOrder = 3
     Text = '.\html'
+    ExplicitWidth = 173
   end
   object StopBtn: TButton
-    Left = 381
+    Left = 415
     Top = 30
-    Width = 68
+    Width = 78
     Height = 22
     Anchors = [akTop, akRight]
     Caption = 'Stop'
@@ -107,7 +109,7 @@ object Main: TMain
     OnClick = StopBtnClick
   end
   object PortEdit: TEdit
-    Left = 301
+    Left = 345
     Top = 6
     Width = 62
     Height = 21
@@ -116,6 +118,7 @@ object Main: TMain
     ParentBiDiMode = False
     TabOrder = 4
     Text = '81'
+    ExplicitLeft = 301
   end
   object StayOnTopChk: TCheckBox
     Left = 8
@@ -129,13 +132,14 @@ object Main: TMain
   object Panel3: TPanel
     Left = 0
     Top = 171
-    Width = 453
+    Width = 497
     Height = 37
     Align = alBottom
     Anchors = [akLeft, akTop, akRight]
     BevelOuter = bvNone
     BorderWidth = 3
     TabOrder = 9
+    ExplicitWidth = 453
     object LastIDLabel: TLabel
       AlignWithMargins = True
       Left = 233
@@ -166,7 +170,7 @@ object Main: TMain
       Left = 193
       Top = 6
       Width = 34
-      Height = 13
+      Height = 25
       Align = alLeft
       Caption = 'Last ID'
       Color = clBtnFace
@@ -179,13 +183,14 @@ object Main: TMain
       ParentColor = False
       ParentFont = False
       Layout = tlCenter
+      ExplicitHeight = 13
     end
     object Label3: TLabel
       AlignWithMargins = True
       Left = 101
       Top = 6
       Width = 20
-      Height = 13
+      Height = 25
       Align = alLeft
       Caption = 'Max'
       Color = clBtnFace
@@ -198,6 +203,7 @@ object Main: TMain
       ParentColor = False
       ParentFont = False
       Layout = tlCenter
+      ExplicitHeight = 13
     end
     object MaxOfThreadsLabel: TLabel
       AlignWithMargins = True
@@ -252,7 +258,7 @@ object Main: TMain
       Left = 3
       Top = 3
       Width = 29
-      Height = 13
+      Height = 31
       Align = alLeft
       Caption = 'Count'
       Color = clBtnFace
@@ -265,6 +271,7 @@ object Main: TMain
       ParentColor = False
       ParentFont = False
       Layout = tlCenter
+      ExplicitHeight = 13
     end
   end
   object UseSSLChk: TCheckBox
@@ -277,7 +284,7 @@ object Main: TMain
     OnClick = StayOnTopChkClick
   end
   object Button2: TButton
-    Left = 330
+    Left = 374
     Top = 60
     Width = 119
     Height = 22
@@ -285,9 +292,10 @@ object Main: TMain
     Caption = 'WebElements'
     TabOrder = 11
     OnClick = Button2Click
+    ExplicitLeft = 330
   end
   object DocAliasEdit: TEdit
-    Left = 199
+    Left = 243
     Top = 30
     Width = 54
     Height = 21
@@ -296,6 +304,7 @@ object Main: TMain
     ParentBiDiMode = False
     TabOrder = 6
     Text = 'doc'
+    ExplicitLeft = 199
   end
   object KeepAliveChk: TCheckBox
     Left = 106
@@ -325,7 +334,7 @@ object Main: TMain
     OnClick = StayOnTopChkClick
   end
   object OpenBtn: TButton
-    Left = 330
+    Left = 374
     Top = 86
     Width = 119
     Height = 22
@@ -333,9 +342,10 @@ object Main: TMain
     Caption = 'Open URL'
     TabOrder = 15
     OnClick = OpenBtnClick
+    ExplicitLeft = 330
   end
   object Button4: TButton
-    Left = 330
+    Left = 374
     Top = 114
     Width = 119
     Height = 22
@@ -343,9 +353,10 @@ object Main: TMain
     Caption = 'MakeCert'
     TabOrder = 16
     OnClick = Button4Click
+    ExplicitLeft = 330
   end
   object HomeAliasEdit: TEdit
-    Left = 298
+    Left = 342
     Top = 30
     Width = 65
     Height = 21
@@ -354,17 +365,19 @@ object Main: TMain
     ParentBiDiMode = False
     TabOrder = 7
     Text = 'home'
+    ExplicitLeft = 298
   end
   object BindEdit: TEdit
     Left = 80
     Top = 30
-    Width = 81
+    Width = 125
     Height = 21
     Anchors = [akLeft, akTop, akRight]
     BiDiMode = bdLeftToRight
     ParentBiDiMode = False
     TabOrder = 5
     Text = '0.0.0.0'
+    ExplicitWidth = 81
   end
   object AutoOpenChk: TCheckBox
     Left = 8
@@ -376,7 +389,7 @@ object Main: TMain
     OnClick = StayOnTopChkClick
   end
   object Button1: TButton
-    Left = 330
+    Left = 374
     Top = 142
     Width = 119
     Height = 22
@@ -384,6 +397,7 @@ object Main: TMain
     Caption = 'Renew'
     TabOrder = 18
     OnClick = Button1Click
+    ExplicitLeft = 330
   end
   object ChallengeSSLChk: TCheckBox
     Left = 106

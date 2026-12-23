@@ -351,9 +351,9 @@ type
   public
     function AddServer(AName: string; AServer: TmodWebServer; Options: TWebServersOptions = [wsoOwnIt]): Integer;
     procedure Disconnect;
-    procedure Start;
+    function Start: Boolean;
     procedure Wait;
-    procedure Stop;
+    function Stop: Boolean;
     function CountConnections: Integer;
     function Server<T: class>: T;
     property Started: Boolean read FStarted;
@@ -1013,6 +1013,7 @@ function TWebServers.CountConnections: Integer;
 var
   item : TWebServerItem;
 begin
+  Result := 0;
   for item in Self do
     if (item.Server <> nil) and item.Server.Started then
       Result := Result + item.Server.Count;
@@ -1053,28 +1054,41 @@ begin
   Result := nil;
 end;
 
-procedure TWebServers.Start;
+function TWebServers.Start: Boolean;
 var
   item: TWebServerItem;
+  ItemsStarted: Integer;
 begin
+  ItemsStarted := 0;
   for item in Self do
   begin
-    if (item.Server <> nil) and item.Server.Enabled then
+    if (item.Server <> nil) and item.Server.Enabled and not item.Server.Started then
+    begin
       item.Start;
+      Inc(ItemsStarted);
+    end;
   end;
-  FStarted := True;
+  if ItemsStarted > 0 then
+    FStarted := True;
+  Result := ItemsStarted > 0;
 end;
 
-procedure TWebServers.Stop;
+function TWebServers.Stop: Boolean;
 var
   item: TWebServerItem;
+  ItemsStopped: Integer;
 begin
+  ItemsStopped := 0;
   for item in Self do
   begin
     if (item.Server <> nil) and item.Server.Started then
+    begin
       item.Stop;
+      Inc(ItemsStopped);
+    end;
   end;
   FStarted := False;
+  Result := ItemsStopped > 0;
 end;
 
 procedure TWebServers.Wait;

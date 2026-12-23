@@ -2411,7 +2411,7 @@ type
     procedure DoCompose(const Ctx: TmnwContext); override;
   public
     Path: string;
-    constructor Create(AParent: TmnwElement; APath: string);
+    constructor Create(AParent: TmnwElement; APath: string); reintroduce; overload;
   end;
 
   //Return error as json if fail with message of error, so we need JS to post
