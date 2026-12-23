@@ -160,6 +160,8 @@ begin
 
   if aDocModule <> nil then
   begin
+    with aDocModule as TmodWebFileModule do
+      ServeFiles := ServeFiles + [serveIndex];
     aDocModule.PublicPath := aPublicPath;
     aDocModule.AliasName := DocAliasEdit.Text;
     (aDocModule as TmodWebFileModule).ServeFiles:= [serveEnabled, serveIndex, serveDefault, serveSmart];
@@ -188,9 +190,11 @@ begin
 //    aHomeModule.Domain := 'localhost';
 //    aHomeModule.Port := HttpServer.Port;
 //    aHomeModule.AssetsURL := '/' + aHomeModule.AliasName + '/assets/';
+
     aHomeModule.PublicPath := IncludePathDelimiter(aPublicPath);
     aHomeModule.PrivatePath := aHomeModule.Web.AppPath;
     aHomeModule.Web.CompactMode := False;
+
     ForceDirectories(aHomeModule.PrivatePath + 'cache');
     ForceDirectories(aHomeModule.PrivatePath + 'temp');
 

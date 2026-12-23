@@ -138,6 +138,7 @@
         <Icon_MainIcon>$(BDS)\bin\delphi_PROJECTICON.ico</Icon_MainIcon>
         <DCC_ExeOutput>..\</DCC_ExeOutput>
         <DCC_Define>TEST;$(DCC_Define)</DCC_Define>
+        <DCC_DebugDCUs>false</DCC_DebugDCUs>
     </PropertyGroup>
     <ItemGroup>
         <DelphiCompile Include="$(MainSource)">
@@ -168,12 +169,26 @@
                     <Source Name="MainSource">WebServer.dpr</Source>
                 </Source>
                 <Excluded_Packages>
+                    <Excluded_Packages Name="w:\system\win32\dwsLibDesignOnly.bpl">DelphiWebScript Runtime</Excluded_Packages>
                     <Excluded_Packages Name="W:\system\win32\cseLib.bpl">(untitled)</Excluded_Packages>
+                    <Excluded_Packages Name="W:\system\win32\csLibDesign.bpl">CS Lib</Excluded_Packages>
+                    <Excluded_Packages Name="W:\system\win32\cseLibDesign.bpl">CSE Lib</Excluded_Packages>
+                    <Excluded_Packages Name="W:\system\win32\csaLibDesign.bpl">CSE Accounts Lib</Excluded_Packages>
+                    <Excluded_Packages Name="W:\system\win32\cposLibDesign.bpl">CS POS Lib</Excluded_Packages>
+                    <Excluded_Packages Name="W:\system\win32\cseMainLibDesign.bpl">CSE Main Lib</Excluded_Packages>
+                    <Excluded_Packages Name="W:\system\win32\csrLibDesign.bpl">CSE Archives Lib</Excluded_Packages>
+                    <Excluded_Packages Name="W:\system\win32\agnLibDesign.bpl">CSE Agneda Lib</Excluded_Packages>
+                    <Excluded_Packages Name="W:\system\win32\srvLibDesign.bpl">CSE Services Lib</Excluded_Packages>
+                    <Excluded_Packages Name="W:\system\win32\grntLibDesign.bpl">CSE Guarantee Lib</Excluded_Packages>
+                    <Excluded_Packages Name="W:\system\win32\stcLibDesign.bpl">CSE Stocks Lib</Excluded_Packages>
+                    <Excluded_Packages Name="W:\system\win32\smpsLibDesign.bpl">CSE Simple Stocks Lib</Excluded_Packages>
+                    <Excluded_Packages Name="W:\system\win32\ordLibDesign.bpl">CSE Orders Lib</Excluded_Packages>
+                    <Excluded_Packages Name="W:\system\win32\salLibDesign.bpl">CSE Salary Lib</Excluded_Packages>
+                    <Excluded_Packages Name="W:\system\win32\medLibDesign.bpl">CSE Medicals Lib</Excluded_Packages>
+                    <Excluded_Packages Name="W:\system\win32\dasLibDesign.bpl">CSE DATA SYNC Lib</Excluded_Packages>
+                    <Excluded_Packages Name="W:\system\win32\cdbaDesign.bpl">CSE DBAdmin Lib</Excluded_Packages>
+                    <Excluded_Packages Name="W:\system\win32\trsLibDesign.bpl">CSE Tours Lib</Excluded_Packages>
                     <Excluded_Packages Name="W:\system\win32\cspLibDesign.bpl">CSE Protection Lib</Excluded_Packages>
-                    <Excluded_Packages Name="$(BDSBIN)\bcboffice2k290.bpl">Embarcadero C++Builder Office 2000 Servers Package</Excluded_Packages>
-                    <Excluded_Packages Name="$(BDSBIN)\bcbofficexp290.bpl">Embarcadero C++Builder Office XP Servers Package</Excluded_Packages>
-                    <Excluded_Packages Name="$(BDSBIN)\dcloffice2k290.bpl">Microsoft Office 2000 Sample Automation Server Wrapper Components</Excluded_Packages>
-                    <Excluded_Packages Name="$(BDSBIN)\dclofficexp290.bpl">Microsoft Office XP Sample Automation Server Wrapper Components</Excluded_Packages>
                 </Excluded_Packages>
             </Delphi.Personality>
             <Platforms>

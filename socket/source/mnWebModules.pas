@@ -797,21 +797,18 @@ begin
 
   if not WebExpandFile(aHomeDir, Request.CurrentPath, aDocument, serveSmart in Options) then
     Response.Answer := hrUnauthorized
-  else if ((Request.CurrentPath = '') and not FileExists(aDocument)) or (not EndsDelimiter(aRequestDocument) and DirectoryExists(aRequestDocument)) then
-  //                                                                  http://127.0.0.1:81/web  to   http://127.0.0.1:81/web/
+  else if
+  //http://127.0.0.1:81/web  to   http://127.0.0.1:81/web/
+    not EndsDelimiter(Request.Path) and //Not ended with / (we will add / and redirect, so why add it again)
+    not FileExists(aDocument) and //If file exists no need to redirect
+    (not EndsDelimiter(aRequestDocument) and DirectoryExists(aRequestDocument)) then
   begin
     //http://127.0.0.1:81
     //http://127.0.0.1:81/
     //http://127.0.0.1:81/index.html
     //http://127.0.0.1:81/test/web
 
-    //https://developer.mozilla.org/en-US/docs/Web/HTTP/Redirections
-    //Request.Address := IncludeURLDelimiter(Request.Address);
-    //Response.SendHead(sHTTPProtocol1 + ' 301 Moved Permanently');
-    Response.Answer := hrRedirect;
-    //Response.SendHead(sHTTPProtocol1 + ' 307 Temporary Redirect');
-    Response.Redirect := IncludeURLDelimiter(Request.Path);
-    Response.SendHeader;
+    Response.RespondRedirectTo(IncludeURLDelimiter(Request.Path))
   end
   else
   begin
@@ -831,11 +828,11 @@ begin
     else
     begin
       if StartsText('.', ExtractFileName(aDocument)) then //no files starts with dots, TODO no Dirs in path
-        Response.Answer := hrForbidden
+        Response.RespondForbidden
       else if FileExists(aDocument) then
         Response.SendFile(aDocument)
       else
-        Response.Answer := hrNotFound;
+        Response.RespondNotFound;
     end;
   end;
 end;

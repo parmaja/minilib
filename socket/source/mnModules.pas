@@ -1792,7 +1792,7 @@ begin
   Result := Route[0];
 
   if (CheckValue <> '') and not SameText(Result, CheckValue) then
-    raise Exception.Create('PopSubPath dosnt match value');
+    raise Exception.Create('PopSubPath dosn''t match value');
 
   Route.Delete(0);
   Route.FIsRooted := False;
@@ -2005,7 +2005,7 @@ begin
           if Stream.Connected then
           begin
             if (mrStayConnected in Result.Status) then
-			//if (mrStayConnected in Result.Status) and not (cloTransmission in Stream.State) then
+			      //if (mrStayConnected in Result.Status) and not (cloTransmission in Stream.State) then
             begin
               Stream.ReadTimeout := Result.Timout;
               //Stream.Close([cloWrite]); need flush ???
@@ -2778,12 +2778,8 @@ begin
   ParseURI(ARequest.URI, ARequest.Info.Path, ARequest.Info.Query);
 
   ARequest.Route.FIsRooted := StartsDelimiter(ARequest.Path);
-  // Remove leading slash from Path, unless Path is empty or just '/'
-  if (ARequest.Path <> '') and (ARequest.Path <> '/') and StartsText(URLDelimiter, ARequest.Path) then
-    ARequest.FCurrentPath := Copy(ARequest.Path, 2, MaxInt)
-  else
-    ARequest.FCurrentPath := ARequest.Path;
-  StrToStrings(ARequest.CurrentPath, ARequest.Route, ['/']);
+  ARequest.FCurrentPath := RemoveStartURL(ARequest.Path);
+  StrToStrings(RemoveEndURL(ARequest.CurrentPath), ARequest.Route, ['/']);
 end;
 
 function TmodModules.Match(ARequest: TmodRequest): TmodModule;
