@@ -274,10 +274,12 @@ function SQLTypeToType(vType: Integer; const MetaType: string): TmnDataType;
   end;
 begin
   case vType of
+    SQLITE_NULL:
+      Result := dtUnknown;
     SQLITE_INTEGER:
       if IsDate then
         Result := dtDate
-      else//not yet
+      else
         Result := dtInteger;
     SQLITE_FLOAT:
     begin
@@ -288,13 +290,13 @@ begin
       else//not yet
         Result := dtFloat;
     end;
-    SQLITE_BLOB: Result := dtBlob;
-    SQLITE_NULL: Result := dtUnknown;
+    SQLITE_BLOB:
+      Result := dtBlob;
     SQLITE_TEXT:
     begin
       if SameText(MetaType, 'Blob') then
         Result := dtBlob
-      else if SameText(MetaType, 'timestamp') then
+      else if isDate then
         Result := dtDateTime
       else
         Result := dtString;
