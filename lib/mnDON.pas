@@ -1648,7 +1648,7 @@ begin
   else
   begin
     Result := CreatePair(AName);
-    Result.Value := TDON_String.Create(Result, Value);
+    Result.Value := TDON_String.Create(Result, AValue);
   end;
 end;
 

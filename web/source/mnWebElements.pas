@@ -6458,6 +6458,7 @@ var
   Ctx: TmnwContext;
   aDomain, aPort: string;
   aContent: string;
+  aParsed: TDON_Value;
 begin
   inherited;
   if (Request.CurrentPath = '') and (Request.URI <> '') then
@@ -6514,10 +6515,23 @@ begin
     end
     else if Request.RequestType = rtJSONData then
     begin
+      //* malformed JSON must not abort the response: leave an empty object
+      //* and let the handler decide (e.g. a webhook answers 400)
+      Ctx.Data := TDON_Pair.Create(nil);
       if Ctx.Request.ReadString(aContent) then
-        Ctx.Data := JsonParseValueString(aContent, [])
-      else
-        Ctx.Data := TDON_Pair.Create(nil);
+      begin
+        try
+          aParsed := JsonParseValueString(aContent, []);
+          if aParsed <> nil then
+          begin
+            FreeAndNil(Ctx.Data);
+            Ctx.Data := aParsed;
+          end;
+        except
+          //* malformed JSON: nil lets handlers refuse the request cleanly
+          FreeAndNil(Ctx.Data);
+        end;
+      end;
     end
     else
       Ctx.Data := TDON_Pair.Create(nil);
