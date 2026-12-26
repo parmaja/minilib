@@ -1660,7 +1660,7 @@ begin
   else
   begin
     Result := CreatePair(AName);
-    Result.Value := TDON_Number.Create(Result, Value);
+    Result.Value := TDON_Number.Create(Result, AValue);
   end;
 end;
 
@@ -1672,7 +1672,7 @@ begin
   else
   begin
     Result := CreatePair(AName);
-    Result.Value := TDON_Number.Create(Result, Value);
+    Result.Value := TDON_Number.Create(Result, AValue);
   end;
 end;
 
@@ -1684,7 +1684,7 @@ begin
   else
   begin
     Result := CreatePair(AName);
-    Result.Value := TDON_Number.Create(Result, Value);
+    Result.Value := TDON_Number.Create(Result, AValue);
   end;
 end;
 
@@ -1708,7 +1708,7 @@ begin
   else
   begin
     Result := CreatePair(AName);
-    Result.Value := TDON_Boolean.Create(Result, Value);
+    Result.Value := TDON_Boolean.Create(Result, AValue);
   end;
 end;
 
