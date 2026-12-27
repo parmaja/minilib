@@ -872,16 +872,20 @@ begin
   begin
     with TCard.Create(This) do
     begin
-      TLink.Create(This, AContext.GetHomeURL + '/login', 'login');
-      TLink.Create(This, AContext.GetHomeURL + '/info', 'info');
-      TLink.Create(This, AContext.GetHomeURL + '/demo1', 'demo1');
-      TLink.Create(This, AContext.GetHomeURL + '/demo2', 'demo2');
-      TLink.Create(This, AContext.GetHomeURL + '/files', 'files');
-      TLink.Create(This, AContext.GetHomeURL + '/info/sub1', 'test params info/sub1');
-      TLink.Create(This, AContext.GetHomeURL + '/info/sub2/', 'test params info/sub2/');
-      TLink.Create(This, AContext.GetHomeURL + '/info/sub1/sub2/', 'test params info/sub1/sub2');
-      TLink.Create(This, AContext.GetHomeURL + '/files/sub1', 'test redirect files/sub1');
-      TLink.Create(This, AContext.GetHomeURL + '/files/sub1/sub2', 'test redirect files/sub1/sub2');
+      with TColumn.Create(This) do
+      begin
+        TLink.Create(This, AContext.GetHomeURL + '/login', 'login');
+
+        TLink.Create(This, AContext.GetHomeURL + '/info', 'info');
+        TLink.Create(This, AContext.GetHomeURL + '/demo1', 'demo1');
+        TLink.Create(This, AContext.GetHomeURL + '/demo2', 'demo2');
+        TLink.Create(This, AContext.GetHomeURL + '/files', 'files');
+        TLink.Create(This, AContext.GetHomeURL + '/info/sub1', 'test params info/sub1');
+        TLink.Create(This, AContext.GetHomeURL + '/info/sub2/', 'test params info/sub2/');
+        TLink.Create(This, AContext.GetHomeURL + '/info/sub1/sub2/', 'test params info/sub1/sub2');
+        TLink.Create(This, AContext.GetHomeURL + '/files/sub1', 'test redirect files/sub1');
+        TLink.Create(This, AContext.GetHomeURL + '/files/sub1/sub2', 'test redirect files/sub1/sub2');
+      end;
     end;
   end;
 end;
