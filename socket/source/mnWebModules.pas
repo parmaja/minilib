@@ -640,7 +640,7 @@ begin
   FDefaultDocuments.Add('index.htm');
   FDefaultDocuments.Add('default.html');
   FDefaultDocuments.Add('default.htm');
-  FServeFiles:= [serveEnabled, serveIndex, serveDefault, serveSmart];
+  FServeFiles:= [serveEnabled, serveDefault, serveSmart];
 end;
 
 procedure TmodWebFileModule.Started;
@@ -818,7 +818,7 @@ begin
   end
   else
   begin
-    if (serveDefault in Options) and EndsDelimiter(aDocument) {and DirectoryExists(aDocument)} then
+    if (serveDefault in Options) and (EndsDelimiter(aDocument) or DirectoryExists(aDocument)) then
     begin
       aFile := FindDefaultDocument(aDocument, DefaultDocuments);
       if FileExists(aFile) then
