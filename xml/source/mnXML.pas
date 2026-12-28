@@ -144,7 +144,7 @@ type
     FEntities: TmnXMLEntities;
     FStandalone: TmnBoolean;
   protected
-    procedure DeclareEntities; virtual;
+    procedure DeClareEntities; virtual;
     procedure DoStart; virtual;
     procedure DoStop; virtual;
     function EntityEncode(const Value: string): string;
@@ -198,8 +198,12 @@ begin
   FCharset := 'UTF-8';
 end;
 
-procedure TmnXMLFiler.DeclareEntities;
+procedure TmnXMLFiler.DeClareEntities;
 begin
+  FEntities.Add('&amp;', '&'); //must be first //belal add & and ; to name
+  FEntities.Add('&lt;', '<');
+  FEntities.Add('&gt;', '>');
+  FEntities.Add('&quot;', '"');
 end;
 
 destructor TmnXMLFiler.Destroy;
@@ -227,7 +231,7 @@ begin
     raise EmnXMLException.Create('File already opened');
   FActive := True;
   FEntities.Clear;
-  DeclareEntities;
+  DeClareEntities;
   DoStart;
 end;
 
