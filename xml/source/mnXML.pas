@@ -65,6 +65,7 @@ type
   public
     constructor Create(ItemClass: TCollectionItemClass);
     destructor Destroy; override;
+    procedure DeclareEntities;
     function Add: TmnXMLEntity; overload;
     function Add(const Name, Value: string): TmnXMLEntity; overload;
     function Find(const Name: string): TmnXMLEntity;
@@ -144,7 +145,7 @@ type
     FEntities: TmnXMLEntities;
     FStandalone: TmnBoolean;
   protected
-    procedure DeClareEntities; virtual;
+    procedure DeclareEntities; virtual;
     procedure DoStart; virtual;
     procedure DoStop; virtual;
     function EntityEncode(const Value: string): string;
@@ -198,12 +199,9 @@ begin
   FCharset := 'UTF-8';
 end;
 
-procedure TmnXMLFiler.DeClareEntities;
+procedure TmnXMLFiler.DeclareEntities;
 begin
-  FEntities.Add('&amp;', '&'); //must be first //belal add & and ; to name
-  FEntities.Add('&lt;', '<');
-  FEntities.Add('&gt;', '>');
-  FEntities.Add('&quot;', '"');
+  FEntities.DeclareEntities;
 end;
 
 destructor TmnXMLFiler.Destroy;
@@ -231,7 +229,7 @@ begin
     raise EmnXMLException.Create('File already opened');
   FActive := True;
   FEntities.Clear;
-  DeClareEntities;
+  DeclareEntities;
   DoStart;
 end;
 
@@ -296,6 +294,11 @@ end;
 constructor TmnXMLEntities.Create(ItemClass: TCollectionItemClass);
 begin
   inherited;
+  DeclareEntities;
+end;
+
+procedure TmnXMLEntities.DeclareEntities;
+begin
   Add('&amp;', '&'); //must be first //belal add & and ; to name
   Add('&lt;', '<');
   Add('&gt;', '>');
