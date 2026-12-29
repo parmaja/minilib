@@ -1238,6 +1238,7 @@ type
 
   TmnwRegisterdSchema = class(TmnNamedObject)
   public
+    Title: string;
     SchemaClass: TmnwSchemaClass;
     destructor Destroy; override;
   end;
@@ -1363,7 +1364,8 @@ type
     procedure Start;
     procedure Stop;
 
-    function RegisterSchema(const AName: string; SchemaClass: TmnwSchemaClass; AsDefaultSchema: Boolean = False): TmnwSchema;
+    function RegisterSchema(const AName, ATitle: string; SchemaClass: TmnwSchemaClass; AsDefaultSchema: Boolean = False): TmnwSchema; overload;
+    function RegisterSchema(const AName: string; SchemaClass: TmnwSchemaClass; AsDefaultSchema: Boolean = False): TmnwSchema; overload;
     property Registered: TRegisteredSchemas read FRegistered;
     //* File extension handlers, e.g. .md -> markdown Schema
     property Extensions: TmnwFileExtensions read FExtensions;
@@ -3966,12 +3968,13 @@ begin
   Started := False;
 end;
 
-function TmnwWeb.RegisterSchema(const AName: string; SchemaClass: TmnwSchemaClass; AsDefaultSchema: Boolean = False): TmnwSchema;
+function TmnwWeb.RegisterSchema(const AName, ATitle: string; SchemaClass: TmnwSchemaClass; AsDefaultSchema: Boolean = False): TmnwSchema;
 var
   aSchemaItem: TmnwRegisterdSchema;
 begin
   aSchemaItem := TmnwRegisterdSchema.Create;
   aSchemaItem.Name := AName;
+  aSchemaItem.Title := ATitle;
   aSchemaItem.SchemaClass := SchemaClass;
   Registered.Add(aSchemaItem);
   if AsDefaultSchema then
@@ -4048,6 +4051,11 @@ begin
   end
   else
     Result := nil;
+end;
+
+function TmnwWeb.RegisterSchema(const AName: string; SchemaClass: TmnwSchemaClass; AsDefaultSchema: Boolean): TmnwSchema;
+begin
+  Result := RegisterSchema(AName, AName, SchemaClass, AsDefaultSchema);
 end;
 
 function TmnwWeb.ReleaseSchema(const aSchemaName: string; aSessionID: string): TmnwSchema;
@@ -4413,7 +4421,7 @@ end;
 procedure TmnwWeb.Created;
 begin
   inherited;
-  FAssets := RegisterSchema('assets', TAssetsSchema) as TAssetsSchema;
+  FAssets := RegisterSchema('assets', 'Assets', TAssetsSchema) as TAssetsSchema;
 end;
 
 function TmnwWeb.CreateSchema(const SchemaClass: TmnwSchemaClass; AName: string): TmnwSchema;
