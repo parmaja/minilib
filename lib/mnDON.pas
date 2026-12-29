@@ -717,19 +717,22 @@ end;
 procedure JsonLoadFile(Pair: TDON_Pair; const FileName: string; Options: TJSONParseOptions = []);
 var
   fs: TFileStream;
+  BOM: array[0..2] of Byte;
+  BytesRead: Integer;
 begin
   if not FileExists(FileName) then
-    raise Exception.Create('File not found ' + FileName);  
+    raise Exception.Create('File not found ' + FileName);
+
   fs := TFileStream.Create(FileName, fmOpenRead);
   try
-    try
-      JsonLoadStream(Pair, fs, Options);
-    except
-      on E: Exception do
-      begin
-        raise Exception.Create(E.Message + #13'file: ' + FileName);
-      end;
-    end;
+    // Read up to 3 bytes; tolerate short files
+    BytesRead := fs.Read(BOM[0], SizeOf(BOM));
+
+    if not ((BytesRead = 3)
+            and (BOM[0] = $EF) and (BOM[1] = $BB) and (BOM[2] = $BF)) then
+      fs.Position := 0;   // not a UTF-8 BOM -> rewind
+
+    JsonLoadStream(Pair, fs, Options);
   finally
     fs.Free;
   end;
