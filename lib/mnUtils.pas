@@ -133,7 +133,6 @@ function GetArgument(Strings: TStrings; out OutStrings: TArray<String>): Boolean
 function StringsToString(Strings: TStrings; LineBreak: string = sLineBreak): string;
 
 function CompareLeftStr(const Str: string; const WithStr: string; Start: Integer = 1): Boolean;
-function ContainsText(const SubStr, InStr: string): Boolean; deprecated 'Use StrUtils.ContainsText and swap params';
 
 {
   StrHave: test the string if it have Separators
@@ -1772,11 +1771,6 @@ begin
       end;
     end;
   end;
-end;
-
-function ContainsText(const SubStr, InStr: string): Boolean;
-begin
-  Result := Pos(UpperCase(SubStr), UpperCase(InStr)) > 0; //Ewww
 end;
 
 procedure cMoveStr(var Start: Integer; var Dest: string; const Source: string);
