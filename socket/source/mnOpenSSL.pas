@@ -2064,7 +2064,8 @@ begin
 end;
 
 initialization
-  InitOpenSSL;
+  //InitOpenSSL;
+
 finalization
   FreeThreadDigest;
 end.
