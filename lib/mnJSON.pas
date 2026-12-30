@@ -514,6 +514,42 @@ var
     Collector.Token := tkNone;
   end;
 
+  procedure EndNumber;
+  begin
+    if Expect = exValue then
+    begin
+      Collector.Collect(Content, Index);
+      Collector.FlushBuffer;
+      AcquireProc(AObject, Parent, Collector.Buffer, aqNumber, Default(TmnJsonStringType));
+      Expect := exNext;
+    end
+    else
+      CheckExpected([exValue], [Context]);
+    Token := tkNone;
+  end;
+
+  procedure EndIdentifier;
+  begin
+    if Expect = exName then
+    begin
+      //Creating a Pair Item
+      Collector.Collect(Content, Index);
+      Collector.FlushBuffer;
+      AcquireProc(Pair, Parent, Collector.Buffer, aqPair, Default(TmnJsonStringType));
+      Expect := exAssign;
+    end
+    else if Expect = exValue then
+    begin
+      Collector.Collect(Content, Index);
+      Collector.FlushBuffer;
+      AcquireProc(AObject, Parent, Collector.Buffer, aqIdentifier, Default(TmnJsonStringType));
+      Expect := exNext;
+    end
+    else
+      CheckExpected([exName, exValue], [Context]);
+    Token := tkNone;
+  end;
+
   procedure SetEscapeChar(Ch: UTF8Char);
   begin
     Collector.AppendChar(AnsiChar(Ch));
@@ -692,50 +728,16 @@ begin
         tkNumber:
         begin
           if not cNumberChar[Byte(Ch)] then
-          begin
-            if Expect = exValue then
-            begin
-              Collector.Collect(Content, Index);
-              Collector.FlushBuffer;
-              AcquireProc(AObject, Parent, Collector.Buffer, aqNumber, Default(TmnJsonStringType));
-              Expect := exNext;
-            end
-            else
-              CheckExpected([exValue], [Context]);
-            Token := tkNone;
-          end
+            EndNumber
           else
-          begin
             Next;
-          end;
         end;
         tkIdentifire: /// Should be last one in `Case`
         begin
           if not cIdentChar[Byte(Ch)] then
-          begin
-            if Expect = exName then
-            begin
-              //Creating a Pair Item
-              Collector.Collect(Content, Index);
-              Collector.FlushBuffer;
-              AcquireProc(Pair, Parent, Collector.Buffer, aqPair, Default(TmnJsonStringType));
-              Expect := exAssign;
-            end
-            else if Expect = exValue then
-            begin
-              Collector.Collect(Content, Index);
-              Collector.FlushBuffer;
-              AcquireProc(AObject, Parent, Collector.Buffer, aqIdentifier, Default(TmnJsonStringType));
-              Expect := exNext;
-            end
-            else
-              CheckExpected([exName, exValue], [Context]);
-            Token := tkNone;
-          end
+            EndIdentifier
           else
-          begin
             Next;
-          end;
         end;
         else //* Open
         begin
@@ -874,9 +876,12 @@ begin
       end;
     until Index >= Size;
 
-    {if Collector.Token > tkNone then //* TODO for chunks
-    begin
-    end}
+    //* flush a primitive value that ends at the end of the buffer, e.g. null,
+    //* true, false and numbers in a top level value or last array/object item
+    if Token = tkNumber then
+      EndNumber
+    else if Token = tkIdentifire then
+      EndIdentifier;
   except
     on E: Exception do
     begin
